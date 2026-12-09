@@ -1,0 +1,60 @@
+import type { EntryKind, Route } from '../db/types';
+
+/**
+ * Auswahl-Liste. Kennt bewusst NUR Name, Abkürzung, Kategorie und Anwendungsweg –
+ * keine Dosierungen, keine Halbwertszeiten, keine Empfehlungen.
+ */
+export interface CatalogItem { name: string; abbr?: string; category: string; kind: EntryKind; route: Route }
+
+export const CATALOG: CatalogItem[] = [
+  { name: 'Testosteron Enantat', abbr: 'Test E', category: 'Testosteron', kind: 'substanz', route: 'im' },
+  { name: 'Testosteron Cypionat', abbr: 'Test C', category: 'Testosteron', kind: 'substanz', route: 'im' },
+  { name: 'Testosteron Propionat', abbr: 'Test P', category: 'Testosteron', kind: 'substanz', route: 'im' },
+  { name: 'Testosteron Undecanoat', abbr: 'Test U', category: 'Testosteron', kind: 'substanz', route: 'im' },
+  { name: 'Testosteron-Mischester', abbr: 'Test Mix', category: 'Testosteron', kind: 'substanz', route: 'im' },
+  { name: 'Testosteron-Gel', abbr: 'Gel', category: 'Testosteron', kind: 'substanz', route: 'transdermal' },
+  { name: 'Nandrolon Decanoat', abbr: 'ND', category: 'Anabolika injizierbar', kind: 'substanz', route: 'im' },
+  { name: 'Nandrolon Phenylpropionat', abbr: 'NPP', category: 'Anabolika injizierbar', kind: 'substanz', route: 'im' },
+  { name: 'Trenbolon Acetat', abbr: 'Tren A', category: 'Anabolika injizierbar', kind: 'substanz', route: 'im' },
+  { name: 'Trenbolon Enantat', abbr: 'Tren E', category: 'Anabolika injizierbar', kind: 'substanz', route: 'im' },
+  { name: 'Drostanolon Propionat', abbr: 'Mast P', category: 'Anabolika injizierbar', kind: 'substanz', route: 'im' },
+  { name: 'Drostanolon Enantat', abbr: 'Mast E', category: 'Anabolika injizierbar', kind: 'substanz', route: 'im' },
+  { name: 'Boldenon Undecylenat', abbr: 'EQ', category: 'Anabolika injizierbar', kind: 'substanz', route: 'im' },
+  { name: 'Methenolon Enantat', abbr: 'Primo', category: 'Anabolika injizierbar', kind: 'substanz', route: 'im' },
+  { name: 'Oxandrolon', abbr: 'Oxa', category: 'Anabolika oral', kind: 'substanz', route: 'oral' },
+  { name: 'Stanozolol', abbr: 'Stano', category: 'Anabolika oral', kind: 'substanz', route: 'oral' },
+  { name: 'Metandienon', abbr: 'Meta', category: 'Anabolika oral', kind: 'substanz', route: 'oral' },
+  { name: 'Oxymetholon', abbr: 'Oxy', category: 'Anabolika oral', kind: 'substanz', route: 'oral' },
+  { name: 'Choriongonadotropin', abbr: 'hCG', category: 'Hormone & Peptide', kind: 'substanz', route: 'sc' },
+  { name: 'Somatropin', abbr: 'GH', category: 'Hormone & Peptide', kind: 'substanz', route: 'sc' },
+  { name: 'Anastrozol', abbr: 'Ana', category: 'Begleitmedikation', kind: 'substanz', route: 'oral' },
+  { name: 'Letrozol', abbr: 'Letro', category: 'Begleitmedikation', kind: 'substanz', route: 'oral' },
+  { name: 'Exemestan', abbr: 'Exe', category: 'Begleitmedikation', kind: 'substanz', route: 'oral' },
+  { name: 'Tamoxifen', abbr: 'Tamox', category: 'Begleitmedikation', kind: 'substanz', route: 'oral' },
+  { name: 'Clomifen', abbr: 'Clomi', category: 'Begleitmedikation', kind: 'substanz', route: 'oral' },
+  { name: 'Raloxifen', abbr: 'Ralox', category: 'Begleitmedikation', kind: 'substanz', route: 'oral' },
+  { name: 'Cabergolin', abbr: 'Caber', category: 'Begleitmedikation', kind: 'substanz', route: 'oral' },
+  { name: 'Telmisartan', abbr: 'Telmi', category: 'Medikament', kind: 'substanz', route: 'oral' },
+  { name: 'Vitamin D3', category: 'Vitamine', kind: 'supplement', route: 'oral' },
+  { name: 'Vitamin K2', category: 'Vitamine', kind: 'supplement', route: 'oral' },
+  { name: 'Vitamin B12', category: 'Vitamine', kind: 'supplement', route: 'oral' },
+  { name: 'Vitamin C', category: 'Vitamine', kind: 'supplement', route: 'oral' },
+  { name: 'Folsäure', category: 'Vitamine', kind: 'supplement', route: 'oral' },
+  { name: 'Multivitamin', category: 'Vitamine', kind: 'supplement', route: 'oral' },
+  { name: 'Omega-3', category: 'Fettsäuren', kind: 'supplement', route: 'oral' },
+  { name: 'Magnesium', category: 'Mineralstoffe', kind: 'supplement', route: 'oral' },
+  { name: 'Zink', category: 'Mineralstoffe', kind: 'supplement', route: 'oral' },
+  { name: 'Eisen', category: 'Mineralstoffe', kind: 'supplement', route: 'oral' },
+  { name: 'Elektrolyte', category: 'Mineralstoffe', kind: 'supplement', route: 'oral' },
+  { name: 'Kreatin-Monohydrat', category: 'Sportnahrung', kind: 'supplement', route: 'oral' },
+  { name: 'Citrullin', category: 'Sportnahrung', kind: 'supplement', route: 'oral' },
+  { name: 'Koffein', category: 'Sportnahrung', kind: 'supplement', route: 'oral' },
+  { name: 'Beta-Alanin', category: 'Sportnahrung', kind: 'supplement', route: 'oral' },
+  { name: 'Ashwagandha', category: 'Pflanzlich', kind: 'supplement', route: 'oral' },
+  { name: 'Mariendistel', category: 'Pflanzlich', kind: 'supplement', route: 'oral' },
+  { name: 'Melatonin', category: 'Sonstige', kind: 'supplement', route: 'oral' },
+  { name: 'N-Acetylcystein', abbr: 'NAC', category: 'Sonstige', kind: 'supplement', route: 'oral' },
+  { name: 'Taurin', category: 'Sonstige', kind: 'supplement', route: 'oral' },
+  { name: 'Coenzym Q10', abbr: 'Q10', category: 'Sonstige', kind: 'supplement', route: 'oral' },
+  { name: 'Probiotikum', category: 'Sonstige', kind: 'supplement', route: 'oral' }
+];

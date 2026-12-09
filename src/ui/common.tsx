@@ -1,0 +1,45 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { Icon, type IconName } from './Icon';
+import type { DayStatus } from '../lib/schedule';
+import { STATUS_LABEL } from '../lib/schedule';
+
+export function Empty({ text, action }: { text: ReactNode; action?: ReactNode }) {
+  return <div className="empty"><p>{text}</p>{action}</div>;
+}
+
+const STATUS_ICON: Record<DayStatus, IconName> = { taken: 'check', skipped: 'skip', open: 'clock', unconfirmed: 'question' };
+/** Status immer als Symbol plus Wort */
+export function StatusTag({ s }: { s: DayStatus }) {
+  return <span className={'status ' + s}><Icon name={STATUS_ICON[s]} size={15} stroke={2.2} />{STATUS_LABEL[s]}</span>;
+}
+
+export function SectionHead({ title, action, level = 2 }: { title: ReactNode; action?: ReactNode; level?: 2 | 3 }) {
+  const H = level === 2 ? 'h2' : 'h3';
+  return <div className="section-head"><H>{title}</H>{action}</div>;
+}
+
+export function LinkRow({ to, icon, title, sub, end }: { to: string; icon?: IconName; title: ReactNode; sub?: ReactNode; end?: ReactNode }) {
+  return (
+    <Link to={to} className="li">
+      {icon ? <Icon name={icon} className="silver" /> : null}
+      <div className="li-main"><div className="li-title">{title}</div>{sub ? <div className="li-sub">{sub}</div> : null}</div>
+      {end ? <div className="li-end">{end}</div> : null}
+      <Icon name="chevR" size={18} className="muted" />
+    </Link>
+  );
+}
+
+export function PageTitle({ children, sub, action }: { children: ReactNode; sub?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="row between top" style={{ marginBottom: 4 }}>
+      <div className="grow"><h1>{children}</h1>{sub ? <p className="muted small mt1">{sub}</p> : null}</div>
+      {action}
+    </div>
+  );
+}
+
+export function Bar({ value, max, label }: { value: number; max: number; label: string }) {
+  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
+  return <div className={'bar' + (max > 0 && value > max ? ' over' : '')} role="progressbar" aria-label={label} aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={Math.round(max)}><i style={{ width: pct + '%' }} /></div>;
+}

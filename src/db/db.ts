@@ -1,0 +1,87 @@
+import Dexie, { type Table } from 'dexie';
+import type {
+  Phase, Entry, EntryVersion, Dose, Stack, LabPanel, LabValue, MarkerPrice, CustomMarker, Attachment, BodyValue,
+  CheckIn, Photo, Note, Exercise, Plan, Workout, WorkSet, Cardio, Food, Recipe, MealItem, WaterLog, DayType, Settings
+} from './types';
+
+export const DB_NAME = 'hormonex';
+
+/** Schema-Historie. Neue Versionen werden NUR angehängt, nie geändert. */
+export const SCHEMA_V1: Record<string, string> = {
+  phases: 'id, start, type',
+  entries: 'id, name, startDate',
+  versions: 'id, entryId, validFrom',
+  doses: 'id, &planKey, entryId, date, status, site',
+  stacks: 'id',
+  labPanels: 'id, date, status',
+  labValues: 'id, panelId, markerId, name',
+  markerPrices: 'markerKey',
+  customMarkers: 'id, name',
+  attachments: 'id, ownerId',
+  body: 'id, [type+date], date, type',
+  checkins: 'id, date',
+  photos: 'id, date, pose',
+  notes: 'id, date, updatedAt',
+  exercises: 'id, name, muscle',
+  plans: 'id',
+  workouts: 'id, date, status',
+  sets: 'id, workoutId, exerciseId',
+  cardio: 'id, date',
+  foods: 'id, name, barcode, lastUsed',
+  recipes: 'id, name',
+  mealItems: 'id, date, [date+meal]',
+  water: 'id, date',
+  dayTypes: 'date',
+  settings: 'key'
+};
+
+export const DATA_TABLES = Object.keys(SCHEMA_V1);
+export const CURRENT_DB_VERSION = 1;
+
+export class HXDB extends Dexie {
+  phases!: Table<Phase, string>;
+  entries!: Table<Entry, string>;
+  versions!: Table<EntryVersion, string>;
+  doses!: Table<Dose, string>;
+  stacks!: Table<Stack, string>;
+  labPanels!: Table<LabPanel, string>;
+  labValues!: Table<LabValue, string>;
+  markerPrices!: Table<MarkerPrice, string>;
+  customMarkers!: Table<CustomMarker, string>;
+  attachments!: Table<Attachment, string>;
+  body!: Table<BodyValue, string>;
+  checkins!: Table<CheckIn, string>;
+  photos!: Table<Photo, string>;
+  notes!: Table<Note, string>;
+  exercises!: Table<Exercise, string>;
+  plans!: Table<Plan, string>;
+  workouts!: Table<Workout, string>;
+  sets!: Table<WorkSet, string>;
+  cardio!: Table<Cardio, string>;
+  foods!: Table<Food, string>;
+  recipes!: Table<Recipe, string>;
+  mealItems!: Table<MealItem, string>;
+  water!: Table<WaterLog, string>;
+  dayTypes!: Table<DayType, string>;
+  settings!: Table<Settings, string>;
+
+  constructor(name = DB_NAME) {
+    super(name);
+    this.version(1).stores(SCHEMA_V1);
+    // Künftige Versionen hier anhängen, z. B.:
+    // this.version(2).stores({ ... }).upgrade(async (tx) => { ... });
+  }
+}
+
+export const db = new HXDB();
+
+/** Speicher dauerhaft anfordern (Browser darf dann nicht automatisch löschen) */
+export async function requestPersist(): Promise<boolean | null> {
+  try {
+    if (typeof navigator === 'undefined' || !navigator.storage?.persist) return null;
+    if (await navigator.storage.persisted()) return true;
+    return await navigator.storage.persist();
+  } catch {
+    return null;
+  }
+}
