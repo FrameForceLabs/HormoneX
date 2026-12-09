@@ -28,7 +28,7 @@ npm run e2e       # Playwright: Hauptabläufe bei 390 × 844 (vorher npm run bui
 
 Bei jedem Push auf `main` prüft der Workflow `.github/workflows/pages.yml` alles (Typprüfung, Unit-Tests,
 Build, End-to-End-Tests) und veröffentlicht die App danach auf GitHub Pages:
-**https://frameforcelabs.github.io/hormonex/**
+**https://frameforcelabs.github.io/HormoneX/**
 
 Einmalig nötig: unter *Settings → Pages* als Quelle „GitHub Actions“ wählen.
 
