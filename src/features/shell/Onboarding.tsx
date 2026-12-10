@@ -23,7 +23,7 @@ export function Onboarding() {
   const [finish, busy] = useGuard(async () => {
     if (byError) return;
     await updateSettings({
-      onboarded: true, ageConfirmedAt: Date.now(), modules, units: { weight: weightUnit, length: 'cm' },
+      onboarded: true, ageConfirmedAt: Date.now(), modules, units: { weight: weightUnit, length: 'cm', glucose: 'mg/dL' },
       profile: { sex: sex || null, birthYear, heightCm: height, pal: 1.55 }
     });
     const p = await requestPersist();

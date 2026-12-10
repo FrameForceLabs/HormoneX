@@ -17,6 +17,7 @@ import { uid } from '../../lib/id';
 import { Confirm, Sheet } from '../../ui/Sheet';
 import { NumField } from '../../ui/fields';
 import { BarChart } from '../../ui/charts';
+import { HealthDayCard, useHealthWeek } from '../connect/HealthCards';
 
 function mealForNow(): Meal {
   const h = new Date().getHours();
@@ -48,6 +49,7 @@ export default function Nutrition() {
   const goal = goalFor(s, kind);
   const eaten = sumMacros(items);
   const water = (d?.water ?? []).reduce((a, w) => a + w.ml, 0);
+  const hkWeek = useHealthWeek(date);
 
   const week = useMemo(() => {
     const byDay = new Map<string, MealItem[]>();
@@ -99,6 +101,8 @@ export default function Nutrition() {
           {!goal ? <Link className="btn" to="/ernaehrung/ziele">Ziele festlegen</Link> : null}
         </div>
 
+        <HealthDayCard date={date} goal={goal} />
+
         <div className="card row between">
           <div><div className="caps">Wasser</div><div className="mid num">{fmtNum(water / 1000, 2)} <span className="small muted">/ {fmtNum(s.waterGoalMl / 1000, 1)} l</span></div></div>
           <div className="row">
@@ -136,6 +140,7 @@ export default function Nutrition() {
               <BarChart ariaLabel="Kalorien der letzten 7 Tage" bars={week.bars} fmtY={(n) => fmtNum(n, 0)} fmtX={(x) => fmtShort(x).split(' ')[0]!} goal={goal?.kcal} />
             </div>
           ) : <p className="small muted">Noch keine Einträge in den letzten 7 Tagen.</p>}
+          {hkWeek ? <p className="small silver num">Apple Health: Ø {fmtNum(hkWeek.kcal, 0)} kcal · E {fmtNum(hkWeek.protein, 0)} g · K {fmtNum(hkWeek.carbs, 0)} g · F {fmtNum(hkWeek.fat, 0)} g <span className="muted">({hkWeek.n} Tag{hkWeek.n === 1 ? '' : 'e'})</span></p> : null}
         </section>
 
         <ul className="list">

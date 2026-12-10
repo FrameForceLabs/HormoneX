@@ -10,6 +10,7 @@ import { UpdatePrompt } from './features/shell/UpdatePrompt';
 import { db, requestPersist } from './db/db';
 import { updateSettings } from './db/settings';
 import { Today } from './features/today/Today';
+import { HealthSendProvider } from './features/connect/HealthSend';
 
 const Protocol = lazy(() => import('./features/protocol/Protocol'));
 const EntryDetail = lazy(() => import('./features/protocol/EntryDetail'));
@@ -34,6 +35,7 @@ const DataPage = lazy(() => import('./features/data/DataPage'));
 const Report = lazy(() => import('./features/data/Report'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 const Help = lazy(() => import('./features/help/Help'));
+const Connections = lazy(() => import('./features/connect/Connections'));
 
 function Loading() {
   return <div className="main" aria-busy="true"><span className="sr-only">Lädt …</span></div>;
@@ -69,6 +71,7 @@ export function App() {
   return (
     <SettingsCtx.Provider value={settings ?? DEFAULT_SETTINGS}>
     <ToastProvider>
+      <HealthSendProvider>
       <HashRouter>
         {!settings?.onboarded ? (
           <Routes>
@@ -105,6 +108,7 @@ export function App() {
                 <Route path="/daten" element={<DataPage />} />
                 <Route path="/bericht" element={<Report />} />
                 <Route path="/einstellungen" element={<SettingsPage />} />
+                <Route path="/verbindungen" element={<Connections />} />
                 <Route path="/hilfe" element={<Help />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
@@ -113,6 +117,7 @@ export function App() {
         )}
         <UpdatePrompt />
       </HashRouter>
+      </HealthSendProvider>
     </ToastProvider>
     </SettingsCtx.Provider>
   );

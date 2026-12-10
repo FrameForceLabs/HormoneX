@@ -6,61 +6,66 @@ import { useToast } from '../../ui/toast';
 import { useDraft, useGuard, useSettings, useToday } from '../../lib/hooks';
 import { uid } from '../../lib/id';
 import { db } from '../../db/db';
-import { BF_METHODS, BODY_LABEL, type BodyType, type BodyValue, type CheckIn, type Scale5 } from '../../db/types';
-import { cmToDisplay, displayToCm, displayToKg, kgToDisplay } from '../../lib/display';
+import { BF_METHODS, BODY_LABEL, GLUCOSE_CONTEXT, type BodyType, type BodyValue, type CheckIn, type Scale5, type Settings } from '../../db/types';
+import { BODY_LIMITS, BP_DIA_LIMITS, bodyDecimals, bodyToDisplay, bodyUnit, displayToBody } from '../../lib/body';
 import { localTime } from '../../lib/date';
-import { round } from '../../lib/num';
+import { fmtNum, round } from '../../lib/num';
+import { SHORTCUT_NAMES, isWriteType, sendUrl } from '../../lib/health/shortcuts';
+import { isAppleMobile } from '../../lib/health/apps';
+import { HealthBlock, useHealthSend } from '../connect/HealthSend';
 import { ERECTION, ER_WORDS, SCALES, SIDE_EFFECTS, SIDE_WORDS } from '../../data/scales';
 import { Icon } from '../../ui/Icon';
 
-const LIMITS: Record<BodyType, [number, number]> = {
-  weight: [20, 400], bodyfat: [2, 70], waist: [20, 250], chest: [30, 250], arm: [10, 100], thigh: [20, 150], calf: [15, 90], hips: [30, 250], neck: [15, 80], shoulders: [50, 250],
-  bp: [60, 260], rhr: [25, 220], sleep: [0, 24], steps: [0, 150000]
-};
-
-export function unitFor(type: BodyType, units: { weight: string; length: string }): string {
-  if (type === 'weight') return units.weight;
-  if (type === 'bodyfat') return '%';
-  if (type === 'bp') return 'mmHg';
-  if (type === 'rhr') return 'bpm';
-  if (type === 'sleep') return 'h';
-  if (type === 'steps') return 'Schritte';
-  return units.length;
+/** Einheit eines Körperwerts in der Anzeige (Kurzform für bestehende Aufrufer) */
+export function unitFor(type: BodyType, units: Settings['units']): string {
+  return bodyUnit(type, { units });
 }
 
-/** Ein Formular für alle Körperwerte. Gespeichert wird kanonisch (kg, cm). */
+/** Ein Formular für alle Körperwerte. Gespeichert wird kanonisch (kg, cm, mg/dL …). */
 export function BodyValueForm({ type, existing, onClose }: { type: BodyType; existing?: BodyValue; onClose: () => void }) {
   const s = useSettings();
   const today = useToday();
   const toast = useToast();
-  const toDisp = (v: number) => (type === 'weight' ? kgToDisplay(v, s) : ['waist', 'chest', 'arm', 'thigh', 'calf', 'hips', 'neck', 'shoulders'].includes(type) ? cmToDisplay(v, s) : v);
-  const fromDisp = (v: number) => (type === 'weight' ? displayToKg(v, s) : ['waist', 'chest', 'arm', 'thigh', 'calf', 'hips', 'neck', 'shoulders'].includes(type) ? displayToCm(v, s) : v);
+  const { ask } = useHealthSend();
+  const toDisp = (v: number) => bodyToDisplay(type, v, s);
+  const fromDisp = (v: number) => displayToBody(type, v, s);
   const [d, setD, clearDraft] = useDraft(existing ? null : 'body-' + type, () => ({
     id: existing?.id ?? uid(), date: existing?.date ?? today, time: existing?.time ?? localTime(),
     value: existing ? round(toDisp(existing.value), 2) : (null as number | null), value2: existing?.value2 ?? (null as number | null),
     method: existing?.method ?? (type === 'bodyfat' ? 'BIA-Waage' : ''), note: existing?.note ?? ''
   }));
   const [err, setErr] = useState<Record<string, string>>({});
-  const unit = unitFor(type, s.units);
-  const [lo, hi] = LIMITS[type];
+  const unit = bodyUnit(type, s);
+  const [lo, hi] = BODY_LIMITS[type];
+  const dec = bodyDecimals(type, s);
+  const canSendType = isWriteType(type) && s.health.setup[type] && isAppleMobile();
 
   const [save, busy] = useGuard(async () => {
     const e: Record<string, string> = {};
     const canon = d.value === null ? null : fromDisp(d.value);
     const schema = z.number().min(lo).max(hi);
     if (canon === null) e.value = 'Bitte einen Wert eingeben.';
-    else if (!schema.safeParse(canon).success) e.value = `Bitte einen Wert zwischen ${round(toDisp(lo), 0)} und ${round(toDisp(hi), 0)} ${unit} eingeben.`;
+    else if (!schema.safeParse(canon).success) e.value = `Bitte einen Wert zwischen ${fmtNum(toDisp(lo), dec)} und ${fmtNum(toDisp(hi), dec)} ${unit} eingeben.`;
     if (type === 'bp') {
       if (d.value2 === null) e.value2 = 'Bitte den unteren Wert eingeben.';
-      else if (d.value2 < 30 || d.value2 > 160) e.value2 = 'Bitte einen Wert zwischen 30 und 160 mmHg eingeben.';
+      else if (d.value2 < BP_DIA_LIMITS[0] || d.value2 > BP_DIA_LIMITS[1]) e.value2 = `Bitte einen Wert zwischen ${BP_DIA_LIMITS[0]} und ${BP_DIA_LIMITS[1]} mmHg eingeben.`;
       else if (d.value !== null && d.value2 >= d.value) e.value2 = 'Der untere Wert muss kleiner als der obere sein.';
     }
     setErr(e);
     if (Object.keys(e).length) return;
-    const row: BodyValue = { id: d.id, type, date: d.date, time: d.time || null, value: type === 'steps' ? Math.round(canon!) : canon!, value2: type === 'bp' ? d.value2 : null, method: d.method || undefined, note: d.note || undefined, createdAt: existing?.createdAt ?? Date.now() };
+    const value = type === 'steps' ? Math.round(canon!) : round(canon!, 4);
+    const value2 = type === 'bp' ? d.value2 : null;
+    const time = d.time || null;
+    const changed = !!existing && (Math.abs(existing.value - value) > 1e-6 || (existing.value2 ?? null) !== value2 || existing.date !== d.date || (existing.time ?? null) !== time);
+    const row: BodyValue = {
+      ...(existing ?? {}), id: d.id, type, date: d.date, time, value, value2, method: d.method || undefined, note: d.note || undefined,
+      createdAt: existing?.createdAt ?? Date.now(),
+      hkAt: changed ? null : existing?.hkAt ?? null
+    };
     await db.body.put(row);
     clearDraft();
-    toast.show(`${BODY_LABEL[type]} gespeichert`);
+    const url = canSendType && row.source !== 'health' && !row.hkAt ? sendUrl(row) : null;
+    toast.show(`${BODY_LABEL[type]} gespeichert`, url ? { link: { label: 'An Health senden', href: url, onOpen: () => ask(row) } } : undefined);
     onClose();
   });
 
@@ -84,16 +89,20 @@ export function BodyValueForm({ type, existing, onClose }: { type: BodyType; exi
             <NumField label="Unterer Wert (diastolisch)" unit="mmHg" value={d.value2} onChange={(value2) => setD({ ...d, value2 })} integer decimals={0} error={err.value2} />
           </div>
         ) : (
-          <NumField label={BODY_LABEL[type]} unit={unit} value={d.value} onChange={(value) => setD({ ...d, value })} decimals={type === 'steps' ? 0 : 2} integer={type === 'steps'} error={err.value} />
+          <NumField label={BODY_LABEL[type]} unit={unit} value={d.value} onChange={(value) => setD({ ...d, value })} decimals={type === 'steps' ? 0 : type === 'glucose' ? dec + 1 : 2} integer={type === 'steps'} error={err.value} />
         )}
         {type === 'bodyfat' ? (
           <SelectField label="Messmethode" value={d.method} onChange={(method) => setD({ ...d, method })} options={BF_METHODS.map((m) => ({ value: m, label: m }))} hint="Verschiedene Methoden sind nicht direkt vergleichbar." />
+        ) : null}
+        {type === 'glucose' ? (
+          <SelectField label="Messzeitpunkt" value={d.method} onChange={(method) => setD({ ...d, method })} options={[{ value: '', label: 'keine Angabe' }, ...GLUCOSE_CONTEXT.map((m) => ({ value: m, label: m }))]} hint={`Nur Dokumentation, ohne Bewertung. Einheit (${unit}) in den Einstellungen änderbar.`} />
         ) : null}
         <div className="form-row">
           <DateField label="Datum" value={d.date} onChange={(date) => setD({ ...d, date })} max={today} />
           <TimeField label="Uhrzeit" value={d.time} optional onChange={(time) => setD({ ...d, time })} />
         </div>
         <TextArea label="Notiz (optional)" value={d.note} onChange={(note) => setD({ ...d, note })} />
+        {existing ? <HealthBlock v={existing} /> : canSendType ? <p className="xs muted">Nach dem Speichern kannst du den Wert mit dem Kurzbefehl „{SHORTCUT_NAMES[type as 'weight']}“ an Apple Health senden.</p> : null}
       </div>
     </Sheet>
   );

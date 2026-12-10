@@ -3,6 +3,7 @@ import { parseLabValue, parseNum } from './num';
 import { isISODate } from './date';
 import { MARKERS, findUnit } from './units';
 import type { BodyType } from '../db/types';
+import { BODY_LIMITS, BP_DIA_LIMITS } from './body';
 
 /**
  * Tabellen-Import (CSV/Excel) mit Spaltenzuordnung.
@@ -133,10 +134,6 @@ export interface RowError { row: number; message: string }
 export interface BodyMapping { date: number; time: number; value: number; value2: number; note: number }
 export interface BodyImportRow { date: string; time: string | null; value: number; value2: number | null; note?: string }
 
-const BODY_LIMITS: Record<BodyType, [number, number]> = {
-  weight: [20, 400], bodyfat: [2, 70], waist: [20, 250], chest: [30, 250], arm: [10, 100], thigh: [20, 150], calf: [15, 90], hips: [30, 250], neck: [15, 80], shoulders: [50, 250],
-  bp: [60, 260], rhr: [25, 220], sleep: [0, 24], steps: [0, 150000]
-};
 
 /**
  * Zeilen in kanonische Körperwerte übersetzen (kg, cm). factor rechnet die Datei-Einheit um
@@ -150,7 +147,7 @@ export function buildBodyRows(rows: Grid, map: BodyMapping, type: BodyType, fact
     date: z.string().refine(isISODate, 'Datum nicht erkannt').refine((d) => !today || d <= today, 'Datum liegt in der Zukunft'),
     time: z.string().nullable(),
     value: z.number().min(lo, `Wert unter ${lo}`).max(hi, `Wert über ${hi}`),
-    value2: z.number().min(30).max(200).nullable(),
+    value2: z.number().min(BP_DIA_LIMITS[0]).max(BP_DIA_LIMITS[1]).nullable(),
     note: z.string().max(500).optional()
   });
   rows.forEach((r, i) => {

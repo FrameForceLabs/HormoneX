@@ -1,8 +1,9 @@
 name: Tests und GitHub Pages
 
+# Tests laufen bei jedem Push auf jeden Branch; veröffentlicht wird nur von main.
 on:
   push:
-    branches: [main]
+    branches: ['**']
   workflow_dispatch:
 
 permissions:
@@ -11,7 +12,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -35,11 +36,13 @@ jobs:
       - name: End-to-End-Tests (390 × 844)
         run: npm run e2e
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: dist
 
   deploy:
     needs: test-build
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

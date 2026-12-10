@@ -55,7 +55,8 @@ const P: Record<string, string> = {
   run: 'M13 4.5a1.5 1.5 0 1 0 0-.01M7 21l3-6 3 2v4M6 12l3-4 4 1 3 4h3M10 15l1-6',
   zoomIn: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4M8 11h6M11 8v6',
   zoomOut: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4M8 11h6',
-  share: 'M12 3v12M7 8l5-5 5 5M5 13v7h14v-7'
+  share: 'M12 3v12M7 8l5-5 5 5M5 13v7h14v-7',
+  link: 'M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1.5 1.5M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1.5-1.5'
 };
 
 export type IconName = keyof typeof P;

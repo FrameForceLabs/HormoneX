@@ -54,6 +54,7 @@ export default function SettingsPage() {
           <h2 id="st-units">Einheiten</h2>
           <div className="field"><span className="label">Gewicht</span><Segmented label="Gewichtseinheit" value={s.units.weight} onChange={(v) => set((c) => ({ units: { ...c.units, weight: v } }))} options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]} /></div>
           <div className="field"><span className="label">Länge</span><Segmented label="Längeneinheit" value={s.units.length} onChange={(v) => set((c) => ({ units: { ...c.units, length: v } }))} options={[{ value: 'cm', label: 'cm' }, { value: 'in', label: 'Zoll' }]} /></div>
+          <div className="field"><span className="label">Blutzucker</span><Segmented label="Blutzuckereinheit" value={s.units.glucose} onChange={(v) => set((c) => ({ units: { ...c.units, glucose: v } }))} options={[{ value: 'mg/dL', label: 'mg/dL' }, { value: 'mmol/L', label: 'mmol/L' }]} /></div>
           <p className="small muted">Gespeichert wird immer in kg und cm. Die Einheit ändert nur die Anzeige.</p>
         </section>
 
@@ -100,6 +101,12 @@ export default function SettingsPage() {
               })}
             </div>
           </div>
+        </section>
+
+        <section className="card stack" aria-labelledby="st-health">
+          <h2 id="st-health">Apple Health & Apps</h2>
+          <p className="small muted">YAZIO, Lyfta, StepsApp und Apple Health über Kurzbefehle verbinden: Werte holen und Gewicht, Blutdruck und Blutzucker eintragen.</p>
+          <ul className="list"><li><LinkRow to="/verbindungen" icon="link" title="Verbindungen einrichten" sub={[s.health.setup.import, s.health.setup.weight, s.health.setup.bp, s.health.setup.glucose].filter(Boolean).length + ' von 4 Kurzbefehlen eingerichtet'} /></li></ul>
         </section>
 
         <section className="card stack" aria-labelledby="st-pin">

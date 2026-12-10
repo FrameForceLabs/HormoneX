@@ -8,14 +8,15 @@ import { allExercises } from '../../lib/training';
 import { BODY_LABEL, MEAL_LABEL, ROUTE_LABEL, SET_TYPE_LABEL, SLOT_LABEL } from '../../db/types';
 import { SITES } from '../../data/sites';
 
-export type CsvArea = 'einnahmen' | 'koerper' | 'labor' | 'befinden' | 'training' | 'cardio' | 'ernaehrung' | 'notizen';
+export type CsvArea = 'einnahmen' | 'koerper' | 'labor' | 'befinden' | 'training' | 'cardio' | 'ernaehrung' | 'health-tage' | 'health-workouts' | 'notizen';
 export const CSV_AREAS: { value: CsvArea; label: string }[] = [
   { value: 'einnahmen', label: 'Einnahmen' }, { value: 'koerper', label: 'Körperwerte' }, { value: 'labor', label: 'Laborwerte' },
   { value: 'befinden', label: 'Befinden' }, { value: 'training', label: 'Trainingssätze' }, { value: 'cardio', label: 'Cardio' },
-  { value: 'ernaehrung', label: 'Mahlzeiten' }, { value: 'notizen', label: 'Notizen' }
+  { value: 'ernaehrung', label: 'Mahlzeiten' }, { value: 'health-tage', label: 'Apple Health: Ernährung je Tag' },
+  { value: 'health-workouts', label: 'Apple Health: Workouts' }, { value: 'notizen', label: 'Notizen' }
 ];
 
-const BODY_UNIT: Record<string, string> = { weight: 'kg', bodyfat: '%', bp: 'mmHg', rhr: 'bpm', sleep: 'h', steps: 'Schritte' };
+const BODY_UNIT: Record<string, string> = { weight: 'kg', bodyfat: '%', bp: 'mmHg', rhr: 'bpm', sleep: 'h', steps: 'Schritte', glucose: 'mg/dL' };
 
 /** CSV eines Bereichs. Einnahmen enthalten auch vergangene unbestätigte Plan-Einnahmen – ausdrücklich als „unbestätigt“. */
 export async function buildCsv(area: CsvArea, today: string): Promise<{ csv: string; rows: number }> {
@@ -38,8 +39,11 @@ export async function buildCsv(area: CsvArea, today: string): Promise<{ csv: str
       return { csv: toCsv(['Datum', 'Uhrzeit', 'Tageszeit', 'Eintrag', 'Menge', 'Einheit', 'Anwendung', 'Stelle', 'Status', 'Art', 'Notiz'], rows), rows: rows.length };
     }
     case 'koerper': {
-      const rows = (await db.body.orderBy('date').toArray()).map((b) => [b.date, b.time ?? null, BODY_LABEL[b.type], round(b.value, 2), b.type === 'bp' ? b.value2 ?? null : null, BODY_UNIT[b.type] ?? 'cm', b.method ?? null, b.note ?? null]);
-      return { csv: toCsv(['Datum', 'Uhrzeit', 'Art', 'Wert', 'Wert 2 (diastolisch)', 'Einheit', 'Methode', 'Notiz'], rows), rows: rows.length };
+      const rows = (await db.body.orderBy('date').toArray()).map((b) => [
+        b.date, b.time ?? null, BODY_LABEL[b.type], round(b.value, 2), b.type === 'bp' ? b.value2 ?? null : null, BODY_UNIT[b.type] ?? 'cm', b.method ?? null, b.note ?? null,
+        b.source === 'health' ? `Apple Health${b.sourceApp ? ` (${b.sourceApp})` : ''}` : 'HormoneX', b.source !== 'health' && b.hkAt ? 'ja' : null
+      ]);
+      return { csv: toCsv(['Datum', 'Uhrzeit', 'Art', 'Wert', 'Wert 2 (diastolisch)', 'Einheit', 'Methode / Messzeitpunkt', 'Notiz', 'Herkunft', 'An Apple Health gesendet'], rows), rows: rows.length };
     }
     case 'labor': {
       const panels = new Map((await db.labPanels.toArray()).map((p) => [p.id, p]));
@@ -68,6 +72,14 @@ export async function buildCsv(area: CsvArea, today: string): Promise<{ csv: str
     case 'ernaehrung': {
       const rows = (await db.mealItems.orderBy('date').toArray()).map((m) => { const x = itemMacros(m); return [m.date, MEAL_LABEL[m.meal], m.name, m.grams, round(x.kcal, 0), round(x.protein, 1), round(x.carbs, 1), round(x.fat, 1)]; });
       return { csv: toCsv(['Datum', 'Mahlzeit', 'Lebensmittel', 'Menge (g)', 'kcal', 'Eiweiß (g)', 'Kohlenhydrate (g)', 'Fett (g)'], rows), rows: rows.length };
+    }
+    case 'health-tage': {
+      const rows = (await db.healthDays.orderBy('date').toArray()).map((h) => [h.date, h.kcal ?? null, h.protein ?? null, h.carbs ?? null, h.fat ?? null, (h.sources ?? []).join(', ') || null, h.via === 'export' ? 'Health-Export' : 'Kurzbefehl']);
+      return { csv: toCsv(['Datum', 'kcal', 'Eiweiß (g)', 'Kohlenhydrate (g)', 'Fett (g)', 'Quelle in Apple Health', 'Übernommen per'], rows), rows: rows.length };
+    }
+    case 'health-workouts': {
+      const rows = (await db.healthWorkouts.orderBy('date').toArray()).map((w) => [w.date, w.time ?? null, w.label, w.minutes, w.kcal ?? null, w.source ?? null]);
+      return { csv: toCsv(['Datum', 'Uhrzeit', 'Art', 'Minuten', 'kcal', 'App'], rows), rows: rows.length };
     }
     case 'notizen': {
       const rows = (await db.notes.orderBy('date').toArray()).map((n) => [n.date, n.text]);

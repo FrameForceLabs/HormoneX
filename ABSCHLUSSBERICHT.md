@@ -1,8 +1,156 @@
 # HormoneX – Abschlussbericht
 
-Stand: 10.12.2026 · Version 1.0.0
+Stand: 10.12.2026 · Version 2.0.0
 
-## Kurzfassung
+## Version 2.0.0: Apple Health, YAZIO, Lyfta und StepsApp
+
+### Auftrag
+
+YAZIO, Apple Health, Lyfta und StepsApp sollten sich mit HormoneX verbinden lassen:
+- Die Apps direkt aus HormoneX öffnen.
+- Die Daten der Apps in HormoneX sehen, etwa Kalorien und Makros oder Workouts.
+- Gewicht, Blutdruck und Blutzucker in HormoneX eintragen und mit Apple Health abgleichen.
+
+Vorher galt es herauszufinden, ob das über Konten oder die Apple-ID geht oder wie sonst.
+
+### Was möglich ist und was nicht
+
+- **Apple Health hat keine Web-Schnittstelle.** Lesen und Schreiben geht nur in einer echten iPhone-App mit HealthKit.
+  Eine Website bekommt keinen Zugriff, auch nicht über „Mit Apple anmelden“: Diese Anmeldung liefert keine Gesundheitsdaten.
+- **YAZIO hat keine öffentliche Schnittstelle.** Es gibt nur inoffizielle, nachgebaute Zugänge; HormoneX nutzt sie nicht.
+  YAZIO schreibt aber Kalorien und Makros in Apple Health, wenn man das in YAZIO einschaltet.
+- **Lyfta** speichert Workouts in Apple Health. Lyfta bietet zusätzlich eine API mit persönlichem Schlüssel. Die Seite
+  dazu war aus der Testumgebung nicht erreichbar, deshalb ist nicht geprüft, ob ein Browser sie direkt nutzen darf.
+- **StepsApp** gleicht Schritte mit Apple Health ab. Einen dokumentierten Direktlink in die App gibt es nicht.
+- **Kurzbefehle sind der Weg für eine Website.** Ein Link `shortcuts://run-shortcut?name=…&input=text&text=…` startet einen
+  Kurzbefehl und übergibt ihm Text. Kurzbefehle können Apple Health lesen („Health-Messwerte suchen“) und
+  beschreiben („Health-Messwert protokollieren“). Fertige Kurzbefehl-Dateien kann eine Website nicht installieren, daher
+  legt man die Kurzbefehle einmal nach Anleitung selbst an.
+
+Deshalb dient Apple Health als Drehscheibe. HormoneX braucht dafür kein Konto, keinen Schlüssel und keinen Server.
+
+### Was gebaut wurde
+
+- **Seite „Apple Health & Apps“** (Menü und Einstellungen):
+  - „Öffnen“-Links für YAZIO, Lyfta, StepsApp und Apple Health.
+  - Werte holen und eintragen.
+  - Anleitung für vier Kurzbefehle mit Schalter „ist eingerichtet“.
+  - Übersicht und Löschen übernommener Daten mit „Rückgängig“.
+- **Werte holen, schnell:** Der Kurzbefehl „HX Health holen“ legt Kalorien, Makros und Schritte der letzten 7 Tage in die
+  Zwischenablage. HormoneX liest den Text ein, als Rückfall auch per Einfügen von Hand.
+  - Datumsformate auf Deutsch, auf Englisch und nach ISO werden erkannt.
+  - Ebenso Komma und Punkt, Tausendertrennzeichen, kJ, lb und mmol/L.
+- **Werte holen, vollständig:** Die Export-Datei aus Apple Health (Export.zip oder export.xml) wird stückweise im Browser
+  gelesen, auch sehr große Dateien und ZIP64. Übernommen werden:
+  - Ernährung je Tag
+  - Workouts
+  - Gewicht, Körperfett, Blutdruck, Blutzucker, Ruhepuls und Schritte
+- **Vorschau vor dem Übernehmen:** Je Bereich gibt es einen Schalter und die Anzeige „neu / aktualisiert / schon vorhanden“.
+  - Schon vorhandene Werte werden erkannt, auch selbst erfasste und an Apple Health gesendete.
+  - Jede Übernahme lässt sich rückgängig machen.
+- **Eintragen in Apple Health:** Nach dem Speichern von Gewicht, Blutdruck oder Blutzucker erscheint „An Health senden“.
+  - HormoneX fragt danach, ob der Wert angekommen ist. Erst nach „Ja“ gilt er als „in Apple Health“.
+  - Eine Website kann den Erfolg nicht selbst feststellen.
+  - Status immer als Symbol plus Wort: „nicht in Apple Health“, „in Apple Health“, „aus Apple Health“.
+- **Blutzucker** ist neu als Körperwert:
+  - Anzeige in mg/dL oder mmol/L (umstellbar in den Einstellungen).
+  - Messzeitpunkt nur zur Dokumentation, ohne Bewertung.
+- **In den Bereichen:**
+  - Ernährung: Karte „Aus Apple Health“ mit Kalorien und Makros. Sie ist getrennt von den eigenen Einträgen, damit nichts doppelt zählt. Dazu der Wochenschnitt und „YAZIO öffnen“.
+  - Training: Workouts aus Apple Health und „Lyfta öffnen“.
+  - Gesundheit: Herkunft je Wert, „Apple Health öffnen“, „StepsApp öffnen“.
+  - Bericht und CSV enthalten die neuen Daten.
+- **Datenbank Version 2:** Nur angehängt, also ohne Datenverlust. Neu sind ein Index für die Duplikat-Erkennung und
+  getrennte Tabellen für Tageswerte und Workouts aus Apple Health. Backups enthalten sie automatisch.
+- **Vorbereitung für eine spätere iPhone-App:** Alles rund um Apple Health liegt gebündelt in `src/lib/health/`
+  und `src/features/connect/`. Eine native App (z. B. Capacitor mit HealthKit) kann den Kurzbefehl-Weg ersetzen.
+  - Datenmodell und Duplikat-Erkennung bleiben dabei gleich.
+  - Dafür bräuchte man einen Mac mit Xcode, eine kostenpflichtige Mitgliedschaft im Apple-Entwicklerprogramm und die
+    Prüfung durch Apple.
+
+### Was getestet wurde
+
+- Typprüfung fehlerfrei, Produktions-Build erfolgreich.
+- **112 Unit-Tests in 12 Dateien, alle grün** (58 neu). Neu geprüft wird:
+  - Kurzbefehl-Links: Wert, Datum und Kodierung, z. B. `84,2` auf deutschem und `84.2` auf englischem iPhone.
+  - Blutdruck und Blutzucker als ganze Zahlen.
+  - Datum und Uhrzeit in allen Formaten, die Kurzbefehle ausgeben: relative Angaben, ISO mit Zeitzone in Winter- und
+    Sommerzeit, deutsche und englische Monatsnamen, AM/PM. Ungültige Daten werden abgelehnt.
+  - Kurzbefehl-Text: Blöcke und Zeilen, deutsche und englische Namen, Einheiten, mehrdeutige Tausenderpunkte.
+  - Verständliche Hinweise statt stiller Fehler.
+  - Health-Export:
+    - ein realistischer Export
+    - Blutdruck und Lebensmittel nicht doppelt gezählt
+    - Schritte von iPhone und Uhr nicht addiert
+    - Zeitraum und Einheiten
+    - gleiches Ergebnis bei jeder Teilung der Datei
+    - Umlaute an der Grenze zweier Stücke
+  - ZIP:
+    - Standard-ZIP, Data Descriptors und ZIP64
+    - zwei echte Dateien des Programms Info-ZIP
+    - beschädigte und falsche Dateien
+  - Abgleich:
+    - zweiter Import ergibt nichts Neues
+    - gesendete Werte kommen nicht doppelt zurück
+    - Schritte werden aktualisiert, von Hand erfasste bleiben
+    - Rückgängig stellt den alten Stand her
+  - Migration einer Datenbank aus Version 1 auf Version 2 mit Körperwerten; Backup mit den neuen Tabellen.
+- **16 Playwright-Tests, alle grün** (7 neu, Chromium, 390 × 844, de-DE):
+  - Auf einem iPhone (simulierter Browser):
+    - App-Links haben die richtigen Ziele.
+    - Gewicht senden erzeugt genau den erwarteten Kurzbefehl-Link.
+    - „Noch nicht“ und „Ja, ist eingetragen“ funktionieren, offene Werte stehen in der Liste.
+    - Blutdruck und Blutzucker werden gesendet, Blutzucker als mg/dL, auch bei Anzeige in mmol/L.
+  - Blutzucker mit Messzeitpunkt: Doppeltipp erzeugt einen Eintrag, die Umstellung auf mmol/L und die Grenzen stimmen.
+  - Kurzbefehl-Text über die echte Zwischenablage:
+    - Die Vorschau erscheint, die Übernahme klappt.
+    - Ernährungskarte, Wochenschnitt und Schritte sind sichtbar.
+    - Der zweite Import zeigt „Nichts Neues“.
+  - Export.zip:
+    - Workouts erscheinen unter Training, Blutdruck und Blutzucker unter Gesundheit, alles auch im Bericht.
+    - Löschen mit „Rückgängig“ funktioniert.
+    - Eine falsche Datei gibt eine verständliche Meldung.
+  - Ohne iPhone gibt es keinen Senden-Link.
+  - Die neue Seite ist in der Prüfung aller Routen enthalten: kein seitliches Scrollen, keine Konsolenfehler.
+- **Sichtprüfung:** Ich habe Screenshots der neuen Seiten und Fenster bei 390 × 844 angesehen.
+
+**Durch die Tests gefundene und behobene Fehler:**
+- Workouts ohne Angabe „duration“ im Export gingen verloren. Eine fehlende Angabe wurde als 0 Minuten gelesen.
+- Der Wochenschnitt der Ernährung zählte fehlende Makros als 0 und senkte so den Schnitt.
+- Hinweise lagen über geöffneten Fenstern und verdeckten deren Text. Sie erscheinen jetzt oben, solange ein Fenster offen ist.
+- Abschnittsnamen aus mehreren Wörtern wie „#Body Mass“ wurden nicht erkannt.
+- Die Ende-Kennung einer ZIP-Datei wird jetzt auch dann richtig gefunden, wenn ein Kommentar sie enthält.
+- „1 Tage“ und ähnliche Wortformen korrigiert.
+- Lange Wertelisten zeigen jetzt erst 100 Einträge, dann „Weitere anzeigen“. So bleibt die Seite nach einem großen Import schnell.
+
+### Was nicht geprüft werden konnte
+
+- **Echtes iPhone mit Kurzbefehlen:** Die Anleitung für die Kurzbefehle folgt den Aktionen der Kurzbefehle-App. Ich konnte
+  sie aber nicht auf einem Gerät nachbauen. Geprüft ist, dass HormoneX genau die beschriebenen Links erzeugt und den
+  Text in allen üblichen Formaten liest. Bitte einmal je Kurzbefehl ausprobieren.
+- **App-Store-Links:** Die IDs stammen aus der Recherche. Der App Store war aus der Testumgebung nicht erreichbar. Bitte
+  auf dem iPhone einmal „Öffnen“ tippen.
+- **Gesperrte Seiten:** Die Hilfeseiten von YAZIO und Apple sowie die Lyfta-API-Seite waren aus der Testumgebung gesperrt.
+  Die Angaben dazu stammen aus Suchergebnissen.
+
+### Quellen
+
+- Apple: [Kurzbefehl über eine URL ausführen](https://support.apple.com/guide/shortcuts/apd624386f42/ios)
+- Apple: [HealthKit (nur für Apps)](https://developer.apple.com/documentation/healthkit)
+- YAZIO: [YAZIO und Apple Health](https://help.yazio.com/hc/en-us/articles/360018833998-YAZIO-and-Apple-Health)
+- YAZIO: [Wunsch nach einer öffentlichen API](https://yazioen.featureupvote.com/suggestions/28294/expose-public-api)
+- Lyfta: [API mit persönlichem Schlüssel](https://my.lyfta.app/community/api)
+- Matthew Cassinelli: [Aktion „Find Health Samples“](https://matthewcassinelli.com/actions/find-health-samples/)
+- Capgo: [Capacitor-Plugin für Health](https://capgo.app/docs/plugins/health/getting-started/)
+- Capawesome: [Capacitor-Plugin für Health](https://capawesome.io/docs/sdks/capacitor/health/)
+- Apple: [Apple Developer Program](https://developer.apple.com/programs/)
+
+---
+
+## Version 1.0.0
+
+
+### Kurzfassung
 
 HormoneX ist als installierbare, vollständig offline lauffähige Web-App gebaut: React 19, TypeScript (strict), Vite und
 Dexie/IndexedDB mit versioniertem Schema. Alle sechs Phasen aus dem Bau-Prompt sind umgesetzt.
@@ -15,7 +163,7 @@ Getestet:
 
 Die BodybuildingTracker-Analyse diente nur als Funktionsvorlage. Texte, Grafiken und Code sind eigenständig.
 
-## Was gebaut wurde
+### Was gebaut wurde
 
 **Grundlage (Phase 1)**
 - Design-Tokens nach Vorgabe: Schwarz, Silber und Electric Blue; Archivo lokal gebündelt; Messwerte breiter mit tabellarischen Ziffern.
@@ -103,7 +251,7 @@ Die BodybuildingTracker-Analyse diente nur als Funktionsvorlage. Texte, Grafiken
   - Alle Bedienelemente benannt, Touch-Ziele ab 44 px, Status immer als Symbol plus Wort
   - Sprunglink zum Inhalt, Fokusfalle in Dialogen, `prefers-reduced-motion`
 
-## Was getestet wurde
+### Was getestet wurde
 
 **Unit-Tests (Vitest, 54 Tests in 6 Dateien, alle grün)**
 - Alle Pflicht-Testfälle:
@@ -162,7 +310,7 @@ Die BodybuildingTracker-Analyse diente nur als Funktionsvorlage. Texte, Grafiken
 - Zu kleine Touch-Ziele
 - Ein Sprunglink, der mit dem Hash-Router kollidierte
 
-## Was nicht enthalten ist oder nicht geprüft werden konnte
+### Was nicht enthalten ist oder nicht geprüft werden konnte
 
 - **Push-Erinnerungen:** Nicht eingebaut, weil sie ohne Server auf dem iPhone nicht zuverlässig ankommen. Stattdessen gibt es den .ics-Export mit Alarm; der Kalender des Geräts erinnert dann zuverlässig.
 - **Konto, Synchronisation, Coach-Link, Kalender-Feed:** Wie im Prompt nur auf späteren Wunsch.

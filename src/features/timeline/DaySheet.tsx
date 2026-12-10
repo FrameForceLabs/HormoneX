@@ -7,12 +7,13 @@ import { fmtLong } from '../../lib/date';
 import { useProtocol, currentPhase } from '../protocol/data';
 import { buildDay, type DayItem } from '../../lib/schedule';
 import { useSettings, useToday } from '../../lib/hooks';
-import { SLOT_LABEL, BODY_LABEL, MEASURE_TYPES } from '../../db/types';
+import { SLOT_LABEL, BODY_LABEL } from '../../db/types';
 import { fmtNum } from '../../lib/num';
 import { StatusTag } from '../../ui/common';
 import { DoseSheet } from '../protocol/DoseSheet';
 import { sumMacros } from '../../lib/nutrition';
-import { fmtCm, fmtKg } from '../../lib/display';
+import { fmtBody } from '../../lib/body';
+import { fmtKg } from '../../lib/display';
 import { SCALES } from '../../data/scales';
 import { volume } from '../../lib/training';
 
@@ -52,7 +53,7 @@ export function DaySheet({ date, onClose }: { date: string; onClose: () => void 
         {d?.body.length ? (
           <section className="stack tight"><div className="caps">Körper</div>
             <ul className="list">{d.body.map((b) => (
-              <li key={b.id} className="li li-static"><span className="li-main li-title">{BODY_LABEL[b.type]}</span><span className="li-end num">{b.type === 'weight' ? fmtKg(b.value, s) : MEASURE_TYPES.includes(b.type) ? fmtCm(b.value, s) : b.type === 'bp' ? `${b.value}/${b.value2} mmHg` : b.type === 'bodyfat' ? `${fmtNum(b.value, 1)} %` : b.type === 'rhr' ? `${b.value} bpm` : b.type === 'sleep' ? `${fmtNum(b.value, 1)} h` : fmtNum(b.value, 0)}</span></li>
+              <li key={b.id} className="li li-static"><span className="li-main li-title">{BODY_LABEL[b.type]}</span><span className="li-end num">{fmtBody(b.type, b.value, b.value2, s)}</span></li>
             ))}</ul>
           </section>
         ) : null}

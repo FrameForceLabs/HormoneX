@@ -5,7 +5,8 @@ import { onboard, seed, watchConsole } from './fixtures';
 const ROUTES = ['', 'protokoll', 'protokoll/eintrag/e1', 'protokoll/stellen', 'gesundheit/koerper', 'gesundheit/koerper?typ=weight', 'gesundheit/befinden', 'gesundheit/labor',
   'gesundheit/labor/panel/p2', 'gesundheit/labor/marker/testo', 'gesundheit/fotos', 'gesundheit/fotos/vergleich', 'training', 'training/workout/wo0', 'training/uebungen',
   'training/uebung/x-bankdruecken-lh', 'ernaehrung', 'ernaehrung/lebensmittel', 'ernaehrung/ziele', 'zeitachse', 'kalender', 'notizen', 'rechner', 'rechner?tab=e1rm',
-  'rechner?tab=scheiben', 'rechner?tab=ffmi', 'rechner?tab=grundumsatz', 'daten', 'bericht', 'einstellungen', 'hilfe'];
+  'rechner?tab=scheiben', 'rechner?tab=ffmi', 'rechner?tab=grundumsatz', 'daten', 'bericht', 'einstellungen', 'hilfe', 'verbindungen', 'verbindungen?bereich=holen',
+  'gesundheit/koerper?typ=glucose', 'gesundheit/koerper?typ=steps'];
 
 test('Alle Seiten mit Daten: kein seitliches Scrollen bei 390 px, keine Konsolenfehler, nirgends „TRT+“', async ({ page }) => {
   const errs = watchConsole(page);

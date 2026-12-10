@@ -6,14 +6,19 @@ import { Segmented } from '../../ui/fields';
 import { db } from '../../db/db';
 import { BODY_LABEL, MEASURE_TYPES, type BodyType, type BodyValue, type CheckIn } from '../../db/types';
 import { useSettings, useToday } from '../../lib/hooks';
-import { Empty, SectionHead } from '../../ui/common';
+import { Empty, LinkRow, SectionHead } from '../../ui/common';
 import { Icon } from '../../ui/Icon';
 import { BodyValueForm, CheckInForm, unitFor } from './forms';
 import { LabTab } from './LabTab';
 import { PhotosTab } from './Photos';
 import { addDays, diffDays, fmtShort, fmtWdShort, localDate, relDays, toDateTime } from '../../lib/date';
 import { fmtNum, fmtSigned } from '../../lib/num';
-import { cmToDisplay, kgToDisplay } from '../../lib/display';
+import { kgToDisplay } from '../../lib/display';
+import { bodyDecimals, bodyToDisplay, fmtBody } from '../../lib/body';
+import { HealthTag } from '../connect/HealthSend';
+import { ExtLink } from '../connect/ExtLink';
+import { APPS, HEALTH_APP_URL, appStoreUrl, isAppleMobile } from '../../lib/health/apps';
+import { isWriteType } from '../../lib/health/shortcuts';
 import { ffmi, rollingMean } from '../../lib/calc';
 import { LineChart } from '../../ui/charts';
 import { ERECTION, ER_WORDS, SCALES, SIDE_EFFECTS, SIDE_WORDS } from '../../data/scales';
@@ -43,7 +48,7 @@ export default function Health() {
 }
 
 /* ---------------- Körper ---------------- */
-const ORDER: BodyType[] = ['weight', 'bodyfat', ...MEASURE_TYPES, 'bp', 'rhr', 'sleep', 'steps'];
+const ORDER: BodyType[] = ['weight', 'bodyfat', ...MEASURE_TYPES, 'bp', 'glucose', 'rhr', 'sleep', 'steps'];
 
 function BodyTab() {
   const s = useSettings();
@@ -52,6 +57,7 @@ function BodyTab() {
   const sel = sp.get('typ') as BodyType | null;
   const [add, setAdd] = useState<BodyType | null>(null);
   const [edit, setEdit] = useState<BodyValue | null>(null);
+  const [limit, setLimit] = useState(100);
   const [pick, setPick] = useState(false);
   const all = useLiveQuery(() => db.body.toArray(), []) ?? [];
   const byType = useMemo(() => {
@@ -61,14 +67,9 @@ function BodyTab() {
     return m;
   }, [all]);
 
-  const fmtVal = (t: BodyType, v: BodyValue) => {
-    if (t === 'weight') return fmtNum(kgToDisplay(v.value, s), 1);
-    if (MEASURE_TYPES.includes(t)) return fmtNum(cmToDisplay(v.value, s), 1);
-    if (t === 'bp') return `${fmtNum(v.value, 0)}/${fmtNum(v.value2 ?? 0, 0)}`;
-    if (t === 'steps') return fmtNum(v.value, 0);
-    return fmtNum(v.value, 1);
-  };
-  const disp = (t: BodyType, x: number) => (t === 'weight' ? kgToDisplay(x, s) : MEASURE_TYPES.includes(t) ? cmToDisplay(x, s) : x);
+  const fmtVal = (t: BodyType, v: BodyValue) => fmtBody(t, v.value, v.value2, s, false);
+  const disp = (t: BodyType, x: number) => bodyToDisplay(t, x, s);
+  const origin = (v: BodyValue) => (v.source === 'health' ? `Apple Health${v.sourceApp ? ` · ${v.sourceApp}` : ''}` : null);
 
   const weights = byType.get('weight') ?? [];
   const lastW = weights[weights.length - 1];
@@ -83,6 +84,7 @@ function BodyTab() {
     const from = addDays(today, -89);
     const recent = list.filter((v) => v.date >= from);
     const unit = unitFor(sel, s.units);
+    const showTag = isWriteType(sel) && s.health.setup[sel];
     const series = sel === 'bp'
       ? [{ id: 'sys', points: recent.map((v) => ({ x: toDateTime(v.date, v.time ?? '12:00').getTime(), y: v.value })), color: '#5CA8FF', label: 'oben', dots: true },
          { id: 'dia', points: recent.map((v) => ({ x: toDateTime(v.date, v.time ?? '12:00').getTime(), y: v.value2 ?? 0 })), color: '#C9D1DC', label: 'unten', dots: true }]
@@ -98,28 +100,37 @@ function BodyTab() {
           <button className="btn primary" onClick={() => setAdd(sel)}><Icon name="plus" /> Eintragen</button>
         </div>
         <h2>{BODY_LABEL[sel]} <span className="muted small">({unit})</span></h2>
+        {sel === 'steps' ? (
+          <div className="btn-row">
+            <ExtLink href={appStoreUrl(APPS.stepsapp)} newTab className="btn sm"><Icon name="run" size={18} /> StepsApp öffnen</ExtLink>
+            <Link to="/verbindungen" className="btn sm ghost">Schritte aus Apple Health holen</Link>
+          </div>
+        ) : null}
         {recent.length ? (
           <div className="card">
-            <LineChart ariaLabel={`Verlauf ${BODY_LABEL[sel]}`} series={series} fmtX={(x) => fmtShort(localDate(new Date(x)))} fmtY={(y) => fmtNum(y, sel === 'steps' ? 0 : 1)} />
+            <LineChart ariaLabel={`Verlauf ${BODY_LABEL[sel]}`} series={series} fmtX={(x) => fmtShort(localDate(new Date(x)))} fmtY={(y) => fmtNum(y, bodyDecimals(sel, s))} />
             <p className="xs muted mt1">Letzte 90 Tage. Antippen zeigt den Wert.</p>
           </div>
         ) : null}
         {list.length ? (
           <ul className="list">
-            {[...list].reverse().map((v, i, arr) => {
+            {[...list].reverse().slice(0, limit + 1).map((v, i, arr) => {
               const prev = arr[i + 1];
+              if (i >= limit) return null;
               return (
                 <li key={v.id}>
                   <button className="li" onClick={() => setEdit(v)}>
-                    <div className="li-main"><div className="li-title">{fmtWdShort(v.date)}{v.time ? ` · ${v.time}` : ''}</div><div className="li-sub">{[v.method, v.note].filter(Boolean).join(' · ') || ' '}</div></div>
+                    <div className="li-main"><div className="li-title">{fmtWdShort(v.date)}{v.time ? ` · ${v.time}` : ''}</div><div className="li-sub">{[origin(v), v.method, v.note].filter(Boolean).join(' · ') || ' '}</div>
+                      {showTag && v.source !== 'health' ? <div className="mt1"><HealthTag v={v} /></div> : null}</div>
                     <div className="li-end"><div className="num" style={{ fontWeight: 600 }}>{fmtVal(sel, v)} <span className="small muted">{unit}</span></div>
-                      {prev && sel !== 'bp' ? <div className="xs muted num">{fmtSigned(disp(sel, v.value) - disp(sel, prev.value), sel === 'steps' ? 0 : 1)}</div> : null}</div>
+                      {prev && sel !== 'bp' ? <div className="xs muted num">{fmtSigned(disp(sel, v.value) - disp(sel, prev.value), bodyDecimals(sel, s))}</div> : null}</div>
                   </button>
                 </li>
               );
             })}
           </ul>
         ) : <Empty text={`Noch keine Einträge für ${BODY_LABEL[sel]}.`} action={<button className="btn primary" onClick={() => setAdd(sel)}>Jetzt eintragen</button>} />}
+        {list.length > limit ? <button className="btn" onClick={() => setLimit((n) => n + 100)}>Weitere anzeigen ({fmtNum(list.length - limit, 0)} ältere)</button> : null}
         {add ? <BodyValueForm type={add} onClose={() => setAdd(null)} /> : null}
         {edit ? <BodyValueForm type={edit.type} existing={edit} onClose={() => setEdit(null)} /> : null}
       </div>
@@ -148,6 +159,11 @@ function BodyTab() {
           </> : <p className="small muted mt1">{!s.profile.heightCm ? <>Größe in den <Link to="/einstellungen">Einstellungen</Link> eintragen, dann Gewicht und Körperfett erfassen.</> : 'Braucht Gewicht und Körperfett.'}</p>}
         </div>
       </div>
+
+      <ul className="list">
+        <li><LinkRow to="/verbindungen" icon="link" title="Apple Health & Apps" sub="Gewicht, Blutdruck und Blutzucker an Apple Health senden, Werte aus Apple Health holen" /></li>
+      </ul>
+      {isAppleMobile() ? <ExtLink href={HEALTH_APP_URL} className="btn"><Icon name="health" size={18} /> Apple Health öffnen</ExtLink> : null}
 
       <section className="section">
         <SectionHead title="Werte" action={<button className="btn ghost sm" onClick={() => setPick(true)}><Icon name="plus" size={18} /> Eintragen</button>} />

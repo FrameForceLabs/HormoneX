@@ -19,6 +19,7 @@ import { useToast } from '../../ui/toast';
 import type { Cardio, Plan } from '../../db/types';
 import { fmtKg } from '../../lib/display';
 import { BarChart } from '../../ui/charts';
+import { HealthWorkoutsSection } from '../connect/HealthCards';
 
 export default function Training() {
   const today = useToday();
@@ -146,6 +147,8 @@ export default function Training() {
             </ul>
           ) : <p className="small muted">Ausdauereinheiten mit Dauer, Strecke und Puls erfassen.</p>}
         </section>
+
+        <HealthWorkoutsSection />
 
         <ul className="list">
           <li><LinkRow to="/training/uebungen" icon="trophy" title="Übungen und Rekorde" sub="Über 100 Übungen, eigene Übungen, e1RM-Verlauf" /></li>

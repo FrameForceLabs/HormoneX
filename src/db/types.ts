@@ -59,15 +59,25 @@ export interface MarkerPrice { markerKey: string; price: number }
 export interface CustomMarker { id: string; name: string; unit: string; category: string }
 export interface Attachment { id: string; ownerId: string; name: string; mime: string; blob: Blob; createdAt: number }
 
-export type BodyType = 'weight' | 'bodyfat' | 'waist' | 'chest' | 'arm' | 'thigh' | 'calf' | 'hips' | 'neck' | 'shoulders' | 'bp' | 'rhr' | 'sleep' | 'steps';
+export type BodyType = 'weight' | 'bodyfat' | 'waist' | 'chest' | 'arm' | 'thigh' | 'calf' | 'hips' | 'neck' | 'shoulders' | 'bp' | 'rhr' | 'sleep' | 'steps' | 'glucose';
 export const MEASURE_TYPES: BodyType[] = ['waist', 'chest', 'arm', 'thigh', 'calf', 'hips', 'neck', 'shoulders'];
 export const BODY_LABEL: Record<BodyType, string> = {
   weight: 'Gewicht', bodyfat: 'Körperfett', waist: 'Taille', chest: 'Brust', arm: 'Oberarm', thigh: 'Oberschenkel', calf: 'Wade',
-  hips: 'Hüfte', neck: 'Nacken', shoulders: 'Schultern', bp: 'Blutdruck', rhr: 'Ruhepuls', sleep: 'Schlaf', steps: 'Schritte'
+  hips: 'Hüfte', neck: 'Nacken', shoulders: 'Schultern', bp: 'Blutdruck', rhr: 'Ruhepuls', sleep: 'Schlaf', steps: 'Schritte', glucose: 'Blutzucker'
 };
 export const BF_METHODS = ['Caliper', 'BIA-Waage', 'DEXA', 'Maßband (Navy)', 'Schätzung', 'Sonstige'] as const;
-/** Körperwert, kanonisch gespeichert: kg, cm, %, mmHg, bpm, Stunden, Schritte */
-export interface BodyValue { id: string; type: BodyType; date: ISODate; time?: string | null; value: number; value2?: number | null; method?: string; note?: string; createdAt: number }
+/** Messzeitpunkt beim Blutzucker (nur Dokumentation, keine Bewertung) */
+export const GLUCOSE_CONTEXT = ['nüchtern', 'vor dem Essen', 'nach dem Essen', 'vor dem Schlafen', 'sonstiger Zeitpunkt'] as const;
+/**
+ * Körperwert, kanonisch gespeichert: kg, cm, %, mmHg, bpm, Stunden, Schritte, Blutzucker in mg/dL.
+ * source: 'health' = aus Apple Health übernommen (sourceApp = App, die den Wert dort eingetragen hat).
+ * hkAt: Zeitpunkt, zu dem bestätigt wurde, dass ein in HormoneX erfasster Wert in Apple Health eingetragen ist.
+ * extKey: Schlüssel gegen Doppelimporte.
+ */
+export interface BodyValue {
+  id: string; type: BodyType; date: ISODate; time?: string | null; value: number; value2?: number | null; method?: string; note?: string; createdAt: number;
+  source?: 'health' | null; sourceApp?: string | null; hkAt?: number | null; extKey?: string | null;
+}
 
 export type Scale5 = 1 | 2 | 3 | 4 | 5;
 export interface CheckIn {
@@ -112,6 +122,20 @@ export const MEALS: Meal[] = ['fruehstueck', 'mittag', 'abend', 'snack'];
 export const MEAL_LABEL: Record<Meal, string> = { fruehstueck: 'Frühstück', mittag: 'Mittagessen', abend: 'Abendessen', snack: 'Snacks' };
 export interface MealItem { id: string; date: ISODate; meal: Meal; foodId?: string | null; name: string; grams: number; per100: Per100; createdAt: number }
 export interface WaterLog { id: string; date: ISODate; ml: number; createdAt: number }
+
+/** Tageswerte aus Apple Health (z. B. von YAZIO dort eingetragen). Ein Import ersetzt die Werte des Tages. */
+export interface HealthDay {
+  date: ISODate; kcal?: number | null; protein?: number | null; carbs?: number | null; fat?: number | null;
+  sources?: string[]; via: HealthImportVia; importedAt: number;
+}
+/** Workout aus Apple Health (z. B. von Lyfta dort eingetragen). Nur Anzeige, keine Sätze. */
+export interface HealthWorkout {
+  id: string; date: ISODate; time?: string | null; activity: string; label: string; minutes: number;
+  kcal?: number | null; source?: string | null; importedAt: number;
+}
+export type HealthImportVia = 'kurzbefehl' | 'export';
+/** Kurzbefehle, die auf dem iPhone eingerichtet wurden (bestätigt durch die Person) */
+export interface HealthSetup { import: boolean; weight: boolean; bp: boolean; glucose: boolean }
 export interface DayType { date: ISODate; type: 'training' | 'ruhe' }
 
 export interface Macro { kcal: number; protein: number; carbs: number; fat: number }
@@ -120,7 +144,7 @@ export interface Settings {
   onboarded: boolean; ageConfirmedAt?: number | null;
   modules: { training: boolean; nutrition: boolean; protocol: boolean; health: boolean; lab: boolean; photos: boolean; timeline: boolean; calendar: boolean; notes: boolean };
   checkinExtras: { sideEffects: boolean; erection: boolean };
-  units: { weight: 'kg' | 'lb'; length: 'cm' | 'in' };
+  units: { weight: 'kg' | 'lb'; length: 'cm' | 'in'; glucose: 'mg/dL' | 'mmol/L' };
   slotTimes: Record<Slot, string>;
   profile: { sex: 'm' | 'w' | null; birthYear: number | null; heightCm: number | null; pal: number };
   goals: { training: Macro; rest: Macro } | null;
@@ -132,5 +156,6 @@ export interface Settings {
   restDefaultSec: number; barKg: number; platesKg: number[];
   persisted?: boolean | null;
   lastBackupAt?: number | null;
+  health: { setup: HealthSetup; lastImportAt: number | null; lastImportVia: HealthImportVia | null };
   schemaNote?: string;
 }

@@ -1,7 +1,8 @@
 import Dexie, { type Table } from 'dexie';
 import type {
   Phase, Entry, EntryVersion, Dose, Stack, LabPanel, LabValue, MarkerPrice, CustomMarker, Attachment, BodyValue,
-  CheckIn, Photo, Note, Exercise, Plan, Workout, WorkSet, Cardio, Food, Recipe, MealItem, WaterLog, DayType, Settings
+  CheckIn, Photo, Note, Exercise, Plan, Workout, WorkSet, Cardio, Food, Recipe, MealItem, WaterLog, DayType, Settings,
+  HealthDay, HealthWorkout
 } from './types';
 
 export const DB_NAME = 'hormonex';
@@ -35,8 +36,17 @@ export const SCHEMA_V1: Record<string, string> = {
   settings: 'key'
 };
 
-export const DATA_TABLES = Object.keys(SCHEMA_V1);
-export const CURRENT_DB_VERSION = 1;
+/** Version 2: Apple-Health-Brücke. Nur Änderungen gegenüber Version 1. */
+export const SCHEMA_V2_CHANGES: Record<string, string> = {
+  body: 'id, [type+date], date, type, extKey',
+  healthDays: 'date',
+  healthWorkouts: 'id, date'
+};
+/** Aktuelles Gesamtschema (Grundlage für Backup und „Alle Daten löschen“) */
+export const LATEST_SCHEMA: Record<string, string> = { ...SCHEMA_V1, ...SCHEMA_V2_CHANGES };
+
+export const DATA_TABLES = Object.keys(LATEST_SCHEMA);
+export const CURRENT_DB_VERSION = 2;
 
 export class HXDB extends Dexie {
   phases!: Table<Phase, string>;
@@ -64,12 +74,16 @@ export class HXDB extends Dexie {
   water!: Table<WaterLog, string>;
   dayTypes!: Table<DayType, string>;
   settings!: Table<Settings, string>;
+  healthDays!: Table<HealthDay, string>;
+  healthWorkouts!: Table<HealthWorkout, string>;
 
   constructor(name = DB_NAME) {
     super(name);
     this.version(1).stores(SCHEMA_V1);
+    // Version 2 ergänzt nur: Index für Doppelimport-Schutz und zwei neue Tabellen. Vorhandene Daten bleiben unverändert.
+    this.version(2).stores(SCHEMA_V2_CHANGES);
     // Künftige Versionen hier anhängen, z. B.:
-    // this.version(2).stores({ ... }).upgrade(async (tx) => { ... });
+    // this.version(3).stores({ ... }).upgrade(async (tx) => { ... });
   }
 }
 

@@ -9,7 +9,7 @@ import { DateField, SelectField } from '../../ui/fields';
 import { Icon } from '../../ui/Icon';
 import { fmtNum, fmtSigned } from '../../lib/num';
 import { BODY_LABEL, ROUTE_SHORT, SLOT_LABEL, type BodyType } from '../../db/types';
-import { fmtCm, fmtKg } from '../../lib/display';
+import { bodyDecimals, bodyToDisplay, fmtBody } from '../../lib/body';
 import { valueState } from '../health/lab';
 import { SCALES, SIDE_EFFECTS, ERECTION } from '../../data/scales';
 import { sumMacros } from '../../lib/nutrition';
@@ -73,6 +73,8 @@ function ReportBody({ from, to, on }: { from: string; to: string; on: Record<Sec
       meals: await db.mealItems.where('date').between(from, to, true, true).toArray(),
       notes: await db.notes.where('date').between(from, to, true, true).sortBy('date'),
       cardio: await db.cardio.where('date').between(from, to, true, true).toArray(),
+      hkDays: await db.healthDays.where('date').between(from, to, true, true).toArray(),
+      hkWorkouts: await db.healthWorkouts.where('date').between(from, to, true, true).sortBy('date'),
       workouts, sets, panels, values
     };
   }, [from, to]);
@@ -99,7 +101,8 @@ function ReportBody({ from, to, on }: { from: string; to: string; on: Record<Sec
   const relevantEntries = proto.entries.filter((e) => e.startDate <= to && (!e.endDate || e.endDate >= from)).sort((a, b) => a.name.localeCompare(b.name, 'de'));
   const phases = proto.phases.filter((p) => p.start <= to && (!p.end || p.end >= from)).sort((a, b) => a.start.localeCompare(b.start));
   const bodyTypes = [...new Set(d.body.map((b) => b.type))] as BodyType[];
-  const fmtBody = (type: BodyType, v: number, v2?: number | null) => type === 'weight' ? fmtKg(v, s) : type === 'bodyfat' ? `${fmtNum(v, 1)} %` : type === 'bp' ? `${fmtNum(v, 0)}/${fmtNum(v2 ?? 0, 0)} mmHg` : type === 'rhr' ? `${fmtNum(v, 0)} bpm` : type === 'sleep' ? `${fmtNum(v, 1)} h` : type === 'steps' ? fmtNum(v, 0) : fmtCm(v, s);
+  const fmtB = (type: BodyType, v: number, v2?: number | null) => fmtBody(type, v, v2, s);
+  const hkAvg = (k: 'kcal' | 'protein' | 'carbs' | 'fat') => avg(d.hkDays.map((x) => x[k]));
   const mealDays = new Set(d.meals.map((m) => m.date));
   const mealSum = sumMacros(d.meals);
   const avg = (vals: (number | null | undefined)[]) => { const x = vals.filter((v): v is number => typeof v === 'number'); return x.length ? { mean: x.reduce((a, b) => a + b, 0) / x.length, n: x.length } : null; };
@@ -194,9 +197,9 @@ function ReportBody({ from, to, on }: { from: string; to: string; on: Record<Sec
               <tbody>{bodyTypes.map((type) => {
                 const xs = d.body.filter((b) => b.type === type).sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')));
                 const a = xs[0]!; const z = xs[xs.length - 1]!;
-                const unitDelta = type === 'weight' ? (s.units.weight === 'lb' ? (z.value - a.value) / 0.45359237 : z.value - a.value) : type === 'bp' || type === 'bodyfat' || type === 'rhr' || type === 'sleep' || type === 'steps' ? z.value - a.value : s.units.length === 'in' ? (z.value - a.value) / 2.54 : z.value - a.value;
-                return <tr key={type}><td>{BODY_LABEL[type]}</td><td>{fmtBody(type, a.value, a.value2)}<br /><span className="muted">{fmtDate(a.date)}</span></td><td>{fmtBody(type, z.value, z.value2)}<br /><span className="muted">{fmtDate(z.date)}</span></td>
-                  <td>{xs.length > 1 && type !== 'bp' ? fmtSigned(unitDelta, 1) : '–'}</td><td>{xs.length}</td></tr>;
+                const unitDelta = bodyToDisplay(type, z.value, s) - bodyToDisplay(type, a.value, s);
+                return <tr key={type}><td>{BODY_LABEL[type]}</td><td>{fmtB(type, a.value, a.value2)}<br /><span className="muted">{fmtDate(a.date)}</span></td><td>{fmtB(type, z.value, z.value2)}<br /><span className="muted">{fmtDate(z.date)}</span></td>
+                  <td>{xs.length > 1 && type !== 'bp' ? fmtSigned(unitDelta, bodyDecimals(type, s)) : '–'}</td><td>{xs.length}</td></tr>;
               })}</tbody>
             </table></div>
           ) : <p className="muted">Keine Körperwerte im Zeitraum.</p>}
@@ -234,6 +237,16 @@ function ReportBody({ from, to, on }: { from: string; to: string; on: Record<Sec
               </table></div>
             </>
           ) : <p className="muted">Kein Training im Zeitraum.</p>}
+          {d.hkWorkouts.length ? (
+            <>
+              <h3>Workouts aus Apple Health</h3>
+              <p className="muted">Von anderen Apps (z. B. Lyfta) in Apple Health eingetragen und von dort übernommen.</p>
+              <div className="report-scroll"><table>
+                <thead><tr><th>Datum</th><th>Art</th><th>Dauer</th><th>kcal</th><th>App</th></tr></thead>
+                <tbody>{d.hkWorkouts.map((w) => <tr key={w.id}><td>{fmtDate(w.date)}</td><td>{w.label}</td><td>{w.minutes} min</td><td>{w.kcal ?? '–'}</td><td>{w.source ?? '–'}</td></tr>)}</tbody>
+              </table></div>
+            </>
+          ) : null}
         </section>
       ) : null}
 
@@ -241,8 +254,16 @@ function ReportBody({ from, to, on }: { from: string; to: string; on: Record<Sec
         <section>
           <h2>Ernährung</h2>
           {mealDays.size ? (
-            <p>{mealDays.size} Tage erfasst. Durchschnitt je erfasstem Tag: {fmtNum(mealSum.kcal / mealDays.size, 0)} kcal · Eiweiß {fmtNum(mealSum.protein / mealDays.size, 0)} g · Kohlenhydrate {fmtNum(mealSum.carbs / mealDays.size, 0)} g · Fett {fmtNum(mealSum.fat / mealDays.size, 0)} g</p>
+            <p>{mealDays.size} Tag{mealDays.size === 1 ? '' : 'e'} erfasst. Durchschnitt je erfasstem Tag: {fmtNum(mealSum.kcal / mealDays.size, 0)} kcal · Eiweiß {fmtNum(mealSum.protein / mealDays.size, 0)} g · Kohlenhydrate {fmtNum(mealSum.carbs / mealDays.size, 0)} g · Fett {fmtNum(mealSum.fat / mealDays.size, 0)} g</p>
           ) : <p className="muted">Keine Mahlzeiten im Zeitraum.</p>}
+          {d.hkDays.length ? (
+            <p>Aus Apple Health (z. B. YAZIO), getrennt von den HormoneX-Einträgen: {d.hkDays.length} Tag{d.hkDays.length === 1 ? '' : 'e'}. Durchschnitt je Tag mit Werten: {[
+              hkAvg('kcal') ? `${fmtNum(hkAvg('kcal')!.mean, 0)} kcal` : null,
+              hkAvg('protein') ? `Eiweiß ${fmtNum(hkAvg('protein')!.mean, 0)} g` : null,
+              hkAvg('carbs') ? `Kohlenhydrate ${fmtNum(hkAvg('carbs')!.mean, 0)} g` : null,
+              hkAvg('fat') ? `Fett ${fmtNum(hkAvg('fat')!.mean, 0)} g` : null
+            ].filter(Boolean).join(' · ')}</p>
+          ) : null}
         </section>
       ) : null}
 

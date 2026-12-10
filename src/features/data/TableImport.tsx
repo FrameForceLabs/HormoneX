@@ -9,6 +9,7 @@ import { useGuard, useToday } from '../../lib/hooks';
 import { buildBodyRows, buildLabRows, guessColumn, splitHeader, type Grid } from '../../lib/importer';
 import { BODY_LABEL, type BodyType } from '../../db/types';
 import { CM_PER_IN, KG_PER_LB, fmtNum } from '../../lib/num';
+import { MGDL_PER_MMOL } from '../../lib/body';
 import { uid } from '../../lib/id';
 import { fmtDate } from '../../lib/date';
 
@@ -40,7 +41,7 @@ export function TableImportSheet({ onClose }: { onClose: () => void }) {
   const [hasHeader, setHasHeader] = useState(true);
   const [target, setTarget] = useState<Target>('koerper');
   const [bodyType, setBodyType] = useState<BodyType>('weight');
-  const [fileUnit, setFileUnit] = useState<'kg' | 'lb' | 'cm' | 'in'>('kg');
+  const [fileUnit, setFileUnit] = useState<'kg' | 'lb' | 'cm' | 'in' | 'mg/dL' | 'mmol/L'>('kg');
   const [map, setMap] = useState<Record<string, number>>({});
 
   const split = useMemo(() => (grid ? splitHeader(grid, hasHeader) : null), [grid, hasHeader]);
@@ -49,7 +50,7 @@ export function TableImportSheet({ onClose }: { onClose: () => void }) {
   const bodyMap = { date: col('date', ['datum', 'date', 'tag']), time: col('time', ['uhrzeit', 'zeit', 'time']), value: col('value', ['gewicht', 'weight', 'wert', 'value', 'körperfett', 'fett', 'umfang']), value2: col('value2', ['diastol', 'unten', 'dia']), note: col('note', ['notiz', 'note', 'kommentar', 'bemerkung']) };
   const labMap = { date: col('date', ['datum', 'date', 'abnahme']), name: col('name', ['marker', 'parameter', 'analyt', 'name', 'test']), value: col('value', ['wert', 'ergebnis', 'value', 'result']), unit: col('unit', ['einheit', 'unit']), ref: col('ref', ['referenz', 'normbereich', 'norm', 'reference', 'ref']), lab: col('lab', ['labor', 'lab']) };
 
-  const factor = target === 'koerper' ? (bodyType === 'weight' && fileUnit === 'lb' ? KG_PER_LB : LENGTH_TYPES.includes(bodyType) && fileUnit === 'in' ? CM_PER_IN : 1) : 1;
+  const factor = target === 'koerper' ? (bodyType === 'weight' && fileUnit === 'lb' ? KG_PER_LB : LENGTH_TYPES.includes(bodyType) && fileUnit === 'in' ? CM_PER_IN : bodyType === 'glucose' && fileUnit === 'mmol/L' ? MGDL_PER_MMOL : 1) : 1;
   const result = useMemo(() => {
     if (!split) return null;
     return target === 'koerper' ? buildBodyRows(split.rows, bodyMap, bodyType, factor, today) : buildLabRows(split.rows, labMap, today);
@@ -115,7 +116,7 @@ export function TableImportSheet({ onClose }: { onClose: () => void }) {
   const mapSel = (k: string, label: string, value: number) => (
     <SelectField key={k} label={label} value={String(value)} onChange={(v) => setMap((m) => ({ ...m, [k]: Number(v) }))} options={colOpts} />
   );
-  const unitOpts = bodyType === 'weight' ? [{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }] : LENGTH_TYPES.includes(bodyType) ? [{ value: 'cm', label: 'cm' }, { value: 'in', label: 'Zoll' }] : null;
+  const unitOpts = bodyType === 'weight' ? [{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }] : LENGTH_TYPES.includes(bodyType) ? [{ value: 'cm', label: 'cm' }, { value: 'in', label: 'Zoll' }] : bodyType === 'glucose' ? [{ value: 'mg/dL', label: 'mg/dL' }, { value: 'mmol/L', label: 'mmol/L' }] : null;
 
   return (
     <Sheet title="Tabelle importieren" onClose={onClose}
@@ -131,7 +132,7 @@ export function TableImportSheet({ onClose }: { onClose: () => void }) {
             {target === 'koerper' ? (
               <>
                 <div className="form-row">
-                  <SelectField label="Art" value={bodyType} onChange={(v) => { setBodyType(v); setFileUnit(v === 'weight' ? 'kg' : 'cm'); }} options={BODY_TYPES.map((t) => ({ value: t, label: BODY_LABEL[t] }))} />
+                  <SelectField label="Art" value={bodyType} onChange={(v) => { setBodyType(v); setFileUnit(v === 'weight' ? 'kg' : v === 'glucose' ? 'mg/dL' : 'cm'); }} options={BODY_TYPES.map((t) => ({ value: t, label: BODY_LABEL[t] }))} />
                   {unitOpts ? <SelectField label="Einheit in der Datei" value={fileUnit} onChange={(v) => setFileUnit(v as typeof fileUnit)} options={unitOpts} /> : <span />}
                 </div>
                 <div className="form-row">

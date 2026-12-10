@@ -22,6 +22,7 @@ export function useNavItems(s: Settings) {
     { to: '/kalender', label: 'Kalender', icon: 'calendar', on: s.modules.calendar },
     { to: '/notizen', label: 'Notizen', icon: 'note', on: s.modules.notes },
     { to: '/rechner', label: 'Rechner', icon: 'calc', on: true },
+    { to: '/verbindungen', label: 'Apple Health & Apps', icon: 'link', on: true },
     { to: '/daten', label: 'Berichte und Backup', icon: 'file', on: true },
     { to: '/einstellungen', label: 'Einstellungen', icon: 'settings', on: true }
   ];
