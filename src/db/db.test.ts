@@ -132,7 +132,7 @@ describe('Backup', () => {
     const data = await collectBackup(true);
     data.tables.notes = [{ id: 'n1', date: '2026-12-09', text: 'Fremd', createdAt: 1, updatedAt: 2 }, { id: 'n2', date: '2026-12-10', text: 'Neu', createdAt: 1, updatedAt: 1 }];
     const r = await restoreBackup(data, 'merge');
-    expect(r).toEqual({ added: 1, skipped: 1 });
+    expect(r).toEqual({ added: 1, skipped: 1, addedKeys: { notes: ['n2'] } });
     expect((await db.notes.get('n1'))?.text).toBe('Original');
   });
 

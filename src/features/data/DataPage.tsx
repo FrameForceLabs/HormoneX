@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Page } from '../shell/Page';
+import { useMenu } from '../shell/menuContext';
 import { db } from '../../db/db';
 import { useGuard, useSettings, useToday } from '../../lib/hooks';
 import { updateSettings } from '../../db/settings';
@@ -16,14 +17,7 @@ import { buildCsv, CSV_AREAS, type CsvArea } from './exports';
 import { TableImportSheet } from './TableImport';
 import { diffDays, fmtDate, localDate, relDays } from '../../lib/date';
 import { fmtNum } from '../../lib/num';
-
-export const TABLE_LABEL: Record<string, string> = {
-  phases: 'Phasen', entries: 'Einträge', versions: 'Eintrags-Versionen', doses: 'Einnahmen', stacks: 'Vorlagen', labPanels: 'Bluttests', labValues: 'Laborwerte',
-  markerPrices: 'Marker-Preise', customMarkers: 'Eigene Marker', attachments: 'Anhänge', body: 'Körperwerte', checkins: 'Check-ins', photos: 'Fotos', notes: 'Notizen',
-  exercises: 'Eigene Übungen', plans: 'Trainingspläne', workouts: 'Trainings', sets: 'Sätze', cardio: 'Cardio', foods: 'Lebensmittel', recipes: 'Rezepte',
-  mealItems: 'Mahlzeiten-Einträge', water: 'Wasser', dayTypes: 'Tagesarten', settings: 'Einstellungen',
-  healthDays: 'Tageswerte aus Apple Health', healthWorkouts: 'Workouts aus Apple Health'
-};
+import { TABLE_LABEL } from './labels';
 
 export default function DataPage() {
   const s = useSettings();
@@ -33,6 +27,7 @@ export default function DataPage() {
   const [tbl, setTbl] = useState(false);
   const [wipe, setWipe] = useState<0 | 1 | 2>(0);
   const toast = useToast();
+  const { openDevice } = useMenu();
   const last = s.lastBackupAt ? localDate(new Date(s.lastBackupAt)) : null;
 
   return (
@@ -55,6 +50,17 @@ export default function DataPage() {
             <button className="btn" onClick={() => setImp(true)}><Icon name="upload" size={18} /> Backup einspielen</button>
           </div>
         </section>
+
+        {openDevice ? (
+          <section className="card stack" aria-labelledby="d-dev">
+            <h2 id="d-dev">Anderes Gerät</h2>
+            <p className="small muted">iPhone und iPad auf denselben Stand bringen: auf einem Gerät verschlüsselt sichern, auf dem anderen laden. Den Knopf dafür findest du auch oben rechts.</p>
+            <div className="btn-row">
+              <button className="btn" onClick={() => openDevice('save')}><Icon name="share" size={18} /> Für anderes Gerät sichern</button>
+              <button className="btn" onClick={() => openDevice('load')}><Icon name="download" size={18} /> Von anderem Gerät laden</button>
+            </div>
+          </section>
+        ) : null}
 
         <CsvCard />
 

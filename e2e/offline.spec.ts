@@ -18,5 +18,9 @@ test('Offline: App startet nach dem ersten Besuch ohne Netz, Daten bleiben', asy
   await expect(page.getByText(/^90\s?kg$/)).toBeVisible();
   await page.goto('/#/rechner?tab=e1rm');
   await expect(page.getByRole('heading', { name: 'Rechner' })).toBeVisible();
+  // Gerätewechsel wird erst bei Bedarf geladen – muss offline ebenfalls bereitstehen
+  await page.getByRole('banner').getByRole('button', { name: /^Anderes Gerät/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Anderes Gerät' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await context.setOffline(false);
 });

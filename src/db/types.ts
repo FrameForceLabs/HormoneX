@@ -137,6 +137,29 @@ export type HealthImportVia = 'kurzbefehl' | 'export';
 /** Kurzbefehle, die auf dem iPhone eingerichtet wurden (bestätigt durch die Person) */
 export interface HealthSetup { import: boolean; weight: boolean; bp: boolean; glucose: boolean }
 export interface DayType { date: ISODate; type: 'training' | 'ruhe' }
+/**
+ * Gerätewechsel (iPhone ↔ iPad über eine verschlüsselte Datei). Gilt nur für dieses Gerät:
+ * wird nicht ins Backup geschrieben und beim Ersetzen nie überschrieben.
+ */
+export interface DeviceSync {
+  /** Passwort wurde schon einmal festgelegt → danach Feld „aktuelles Passwort“ (Schlüsselbund, Face ID) */
+  savedOnce: boolean;
+  /** Name im Schlüsselbund (Benutzername im Formular), damit Safari das Passwort zuordnet */
+  account: string;
+  /** Fotos und Anhänge mitnehmen */
+  includeMedia: boolean;
+  /** Prüfwert des Passworts (PBKDF2), damit ein Tippfehler auffällt. Kein Klartext. */
+  pwCheck: { hash: string; salt: string } | null;
+  lastExportAt: number | null;
+  lastExportId: string | null;
+  lastImportAt: number | null;
+  lastImportId: string | null;
+  /** exportedAt der zuletzt geladenen Datei (ISO) */
+  lastImportFileAt: string | null;
+  lastImportFrom: string | null;
+  /** Zeitpunkt, zu dem dieses Gerät zuletzt genau dem Stand der Datei entsprach */
+  cleanAt: number | null;
+}
 
 export interface Macro { kcal: number; protein: number; carbs: number; fat: number }
 export interface Settings {
@@ -157,5 +180,6 @@ export interface Settings {
   persisted?: boolean | null;
   lastBackupAt?: number | null;
   health: { setup: HealthSetup; lastImportAt: number | null; lastImportVia: HealthImportVia | null };
+  deviceSync: DeviceSync;
   schemaNote?: string;
 }

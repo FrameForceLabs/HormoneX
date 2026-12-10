@@ -1,11 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Sheet } from '../../ui/Sheet';
 import type { Settings } from '../../db/types';
-import { MenuCtx } from './menuContext';
+import { MenuCtx, type DeviceStep } from './menuContext';
 import markUrl from '../../assets/mark.png';
 import { QuickAdd } from './QuickAdd';
+
+const DeviceSheet = lazy(() => import('../data/DeviceSync'));
 
 interface NavItem { to: string; label: string; icon: IconName; on: boolean; end?: boolean }
 
@@ -32,11 +34,12 @@ export function useNavItems(s: Settings) {
 export function Shell({ settings, children }: { settings: Settings; children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [device, setDevice] = useState<DeviceStep | null>(null);
   const nav = useNavigate();
   const { tabs, menu } = useNavItems(settings);
 
   return (
-    <MenuCtx.Provider value={{ open: () => setMenuOpen(true) }}>
+    <MenuCtx.Provider value={{ open: () => setMenuOpen(true), openDevice: (step = 'home') => { setMenuOpen(false); setDevice(step); } }}>
       <a href="#main" className="skip-link" onClick={(e) => { e.preventDefault(); document.getElementById('main')?.focus(); }}>Zum Inhalt springen</a>
       <nav className="sidebar" aria-label="Hauptnavigation">
         <NavLink to="/" className="brand" aria-label="HormoneX – Heute" style={{ background: 'none' }}>
@@ -93,6 +96,7 @@ export function Shell({ settings, children }: { settings: Settings; children: Re
       ) : null}
 
       {addOpen ? <QuickAdd settings={settings} onClose={() => setAddOpen(false)} /> : null}
+      {device ? <Suspense fallback={null}><DeviceSheet start={device} onClose={() => setDevice(null)} /></Suspense> : null}
     </MenuCtx.Provider>
   );
 }

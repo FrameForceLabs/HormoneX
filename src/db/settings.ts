@@ -20,7 +20,11 @@ export const DEFAULT_SETTINGS: Settings = {
   barKg: 20,
   platesKg: [25, 20, 15, 10, 5, 2.5, 1.25],
   persisted: null,
-  health: { setup: { import: false, weight: false, bp: false, glucose: false }, lastImportAt: null, lastImportVia: null }
+  health: { setup: { import: false, weight: false, bp: false, glucose: false }, lastImportAt: null, lastImportVia: null },
+  deviceSync: {
+    savedOnce: false, account: 'HormoneX-Backup', includeMedia: true, pwCheck: null,
+    lastExportAt: null, lastExportId: null, lastImportAt: null, lastImportId: null, lastImportFileAt: null, lastImportFrom: null, cleanAt: null
+  }
 };
 
 /** Fehlende Felder (z. B. nach Updates) mit Standardwerten auffüllen, ohne Vorhandenes zu überschreiben */
@@ -35,7 +39,8 @@ export function withDefaults(s: Partial<Settings> | undefined): Settings {
     units: { ...d.units, ...(s.units ?? {}) },
     slotTimes: { ...d.slotTimes, ...(s.slotTimes ?? {}) },
     profile: { ...d.profile, ...(s.profile ?? {}) },
-    health: { ...d.health, ...(s.health ?? {}), setup: { ...d.health.setup, ...(s.health?.setup ?? {}) } }
+    health: { ...d.health, ...(s.health ?? {}), setup: { ...d.health.setup, ...(s.health?.setup ?? {}) } },
+    deviceSync: { ...d.deviceSync, ...(s.deviceSync ?? {}) }
   };
 }
 

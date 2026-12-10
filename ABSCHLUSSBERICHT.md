@@ -1,6 +1,114 @@
 # HormoneX – Abschlussbericht
 
-Stand: 10.12.2026 · Version 2.0.0
+Stand: 10.12.2026 · Version 3.0.0
+
+## Version 3.0.0: Knopf „Anderes Gerät“ für iPhone und iPad
+
+### Auftrag
+
+iPhone und iPad sollten denselben Stand haben, ohne Konto und ohne Server. Gewünscht war ein kleiner Knopf neben
+den drei Strichen: Auf dem einen Gerät drücken sichert den neuen Stand, auf dem anderen drücken lädt ihn. Das
+Passwort sollte sich mit Face ID eingeben lassen.
+
+### Wie es gelöst ist
+
+- Eine Website kann nicht selbst in iCloud speichern und kein eigenes Face-ID-Fenster zeigen. Zwei Wege stehen ihr aber offen:
+  - Über das Teilen-Fenster lässt sich eine Datei in iCloud Drive sichern und dort wieder öffnen.
+  - Safari speichert Passwörter im iCloud-Schlüsselbund und füllt sie nach Face ID aus.
+- Daraus ergibt sich der Ablauf:
+  1. Auf dem einen Gerät: Knopf → „Für anderes Gerät sichern“. Es entsteht die verschlüsselte Datei `HormoneX-Geraetewechsel.json`.
+  2. Im Teilen-Fenster: „In Dateien sichern“ → iCloud Drive.
+  3. Auf dem anderen Gerät: Knopf → „Von anderem Gerät laden“ → Datei wählen → Passwort per Face ID → Vorschau → Übernehmen.
+- Das sind ein paar Fingertipps mehr als bei einem echten Abgleich, dafür ohne Konto, ohne Server und ohne Kosten.
+
+### Was gebaut wurde
+
+- **Knopf neben dem Menü** auf allen Seiten: Symbol mit zwei Geräten, 44 × 44 px.
+  - Ein Punkt zeigt, dass es seit der letzten Sicherung neue Einträge oder Änderungen gibt.
+  - Den Punkt gibt es erst nach dem ersten Sichern oder Laden; vorher gibt es nichts zu vergleichen.
+  - Laden und Einstellungen lösen den Punkt nicht aus, nur eigene Einträge.
+- **Sichern:**
+  - Die Datei ist immer verschlüsselt (AES-256-GCM wie verschlüsselte Backups). Sie trägt den Gerätenamen (z. B. „iPhone“) und eine Kennung.
+  - Erstes Mal: Formular mit Benutzername „HormoneX-Backup“ und einem Feld für ein neues Passwort mit Passwortregeln.
+    Safari schlägt ein starkes Passwort vor und speichert es im Schlüsselbund.
+  - Danach: Feld für das gespeicherte Passwort. Safari zeigt es über der Tastatur und füllt es nach Face ID aus.
+  - Ein Prüfwert (PBKDF2) erkennt Tippfehler: „Das Passwort passt nicht zu deiner letzten Sicherung.“
+    Er kommt in keine Sicherung. Ein neues Passwort lässt sich jederzeit festlegen.
+  - Das Teilen-Fenster bekommt nur die Datei. Geht es nicht direkt auf (das Verschlüsseln dauert manchmal zu lange) oder
+    bricht man ab, gibt es „Teilen“ und „Herunterladen“ für einen neuen Versuch. Ohne Teilen-Funktion (Computer) wird die
+    Datei heruntergeladen.
+  - Fotos und Anhänge lassen sich weglassen. Das Sichern zählt auch als Backup („Letztes Backup“ auf der Daten-Seite).
+- **Laden:**
+  - Vorschau vor dem Übernehmen:
+    - von welchem Gerät und von wann die Datei ist
+    - drei Zahlen: neu / anders als hier / nur auf diesem Gerät
+    - neue Einträge je Bereich
+    - ob die Einstellungen abweichen
+  - Hinweise:
+    - Die Datei wurde schon geladen (iCloud Drive braucht manchmal einen Moment).
+    - Sie ist älter als die zuletzt geladene.
+    - Sie stammt von diesem Gerät.
+  - „Neue Einträge ergänzen“: Nur Fehlendes kommt dazu. Nichts wird geändert oder gelöscht.
+  - „Genau diesen Stand übernehmen“: Daten und Einstellungen kommen wie in der Datei.
+    - PIN, Sperre und der Gerätewechsel-Zustand dieses Geräts bleiben.
+    - Es gibt eine Rückfrage. Eine zweite folgt, wenn Einträge verloren gehen, die nur hier liegen.
+  - Der Vorschlag lautet „Genau übernehmen“, wenn dabei nichts verloren geht, was nur hier liegt, und es mehr bringt:
+    - bei geänderten Einträgen
+    - auf einem frisch eingerichteten Gerät; dann kommen auch Einheiten, Ziele und Profil mit
+    - Sonst lautet er „Ergänzen“.
+  - Beides lässt sich direkt danach rückgängig machen, samt Vermerk „zuletzt geladen“.
+  - Dieselbe geplante Einnahme, auf beiden Geräten bestätigt, zählt nicht doppelt.
+- **Karte „Anderes Gerät“** auf der Seite Daten mit beiden Knöpfen; im Fenster eine Anleitung „So funktioniert’s“.
+- **Kompatibel:**
+  - Das Dateiformat bleibt Version 1. Ältere HormoneX-Versionen lesen die Datei als normales verschlüsseltes Backup.
+  - Die Datenbank braucht keine neue Version.
+  - Die neuen Einstellungen bekommen beim Update Standardwerte.
+
+### Was getestet wurde
+
+- Typprüfung (`tsc -b`) ohne Fehler, Produktions-Build erfolgreich.
+- Unit-Tests (Vitest): 129 Tests in 13 Dateien, davon 17 für den Gerätewechsel:
+  - Standardwerte nach dem Update von Version 2.
+  - Datei: Gerät und Kennung, verschlüsselt, ohne Gerätewechsel-Zustand, falsches Passwort.
+  - Vergleich: neu, anders, nur hier, gleicher Stand.
+    - geplante Einnahmen mit anderer Kennung
+    - Felder ohne Wert und andere Reihenfolge der Schlüssel
+    - Einstellungen ohne Zeitstempel
+  - Vorschlag zwischen „Ergänzen“ und „Genau übernehmen“.
+  - Ergänzen und Rückgängig.
+  - Ersetzen behält PIN, Sperre und Zustand. Rückgängig per Schnappschuss, auch mit lesbaren Fotos.
+  - Datei ohne Fotos oder ohne Einstellungen.
+  - Punkt am Knopf: eigene Einträge ja, Laden und Einstellungen nein; erst nach dem ersten Sichern.
+  - Gerätename und Zeitangaben.
+- End-to-End (Playwright, Chromium): 22 Tests, davon 6 für den Gerätewechsel.
+  Zwei getrennte Browser stehen für iPhone (390 × 844) und iPad (820 × 1180):
+  - iPhone sichert, iPad ergänzt und behält die eigene Notiz, danach in die andere Richtung.
+  - Neues iPad ohne Einträge übernimmt alles samt Einstellungen.
+  - Ersetzen: falsches Passwort, zwei Rückfragen, Rückgängig.
+  - Nachgebildetes Teilen-Fenster: geht nicht direkt auf, abgebrochen, erfolgreich.
+    Dazu die Formularfelder für den Schlüsselbund und die Erkennung von Tippfehlern.
+  - Knopf 44 px direkt neben dem Menü, Punkt, Karte auf der Daten-Seite.
+  - Ergänzen und Rückgängig.
+  - Offline öffnet das Fenster „Anderes Gerät“ ebenfalls.
+- Gegenprobe: Mit absichtlich eingebauten Fehlern schlugen die Tests an.
+- Keine Konsolenfehler. Layout bei 390 px (iPhone) und 820 px (iPad) per Screenshot geprüft.
+
+### Was nicht geprüft werden konnte
+
+- In der Testumgebung gibt es kein echtes iPhone oder iPad. Nur nachgebildet bzw. über die Formular-Merkmale geprüft, die Safari auswertet:
+  - Teilen-Fenster
+  - „In Dateien sichern“ und iCloud Drive
+  - Passwortvorschlag von Safari
+  - Ausfüllen mit Face ID
+- Wie schnell iCloud Drive eine neue Datei auf das andere Gerät bringt, hängt von Apple ab.
+
+### Grenzen
+
+- Es gibt keinen automatischen Abgleich: Du tippst auf beiden Geräten.
+- „Ergänzen“ bringt keine Änderungen und keine Löschungen mit. „Genau übernehmen“ ersetzt den Stand des Geräts.
+- HormoneX speichert nicht, wann ein einzelner Eintrag geändert wurde. Bei zwei geänderten Fassungen desselben
+  Eintrags entscheidest du über die Wahl beim Laden, welche gilt.
+- Der iCloud-Schlüsselbund muss auf beiden Geräten eingeschaltet sein, sonst tippst du das Passwort von Hand ein.
 
 ## Version 2.0.0: Apple Health, YAZIO, Lyfta und StepsApp
 

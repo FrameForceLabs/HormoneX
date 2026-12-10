@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie';
+import { noteChange } from '../lib/changes';
 import type {
   Phase, Entry, EntryVersion, Dose, Stack, LabPanel, LabValue, MarkerPrice, CustomMarker, Attachment, BodyValue,
   CheckIn, Photo, Note, Exercise, Plan, Workout, WorkSet, Cardio, Food, Recipe, MealItem, WaterLog, DayType, Settings,
@@ -84,6 +85,20 @@ export class HXDB extends Dexie {
     this.version(2).stores(SCHEMA_V2_CHANGES);
     // Künftige Versionen hier anhängen, z. B.:
     // this.version(3).stores({ ... }).upgrade(async (tx) => { ... });
+
+    // Merker für eigene Änderungen (Punkt am Knopf „Anderes Gerät“). Ändert keine Daten; Einstellungen zählen nicht.
+    this.use({
+      stack: 'dbcore',
+      name: 'hx-change-note',
+      create: (down) => ({
+        ...down,
+        table: (tableName: string) => {
+          const t = down.table(tableName);
+          if (tableName === 'settings') return t;
+          return { ...t, mutate: (req) => t.mutate(req).then((res) => { noteChange(); return res; }) };
+        }
+      })
+    });
   }
 }
 

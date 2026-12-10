@@ -20,8 +20,8 @@ npm run preview   # Build lokal ansehen (http://localhost:4173)
 ## Tests
 
 ```bash
-npm test          # Vitest: Rechenlogik, Datum/Zeitumstellung, Einheiten, Datenbank, Migrationen, Backup, Import, Apple Health
-npm run e2e       # Playwright: Hauptabläufe bei 390 × 844 (vorher npm run build)
+npm test          # Vitest: Rechenlogik, Datum/Zeitumstellung, Einheiten, Datenbank, Migrationen, Backup, Import, Apple Health, Gerätewechsel
+npm run e2e       # Playwright: Hauptabläufe bei 390 × 844, Gerätewechsel iPhone ↔ iPad (vorher npm run build)
 ```
 
 ## Veröffentlichen und aufs iPhone bringen
@@ -30,7 +30,7 @@ Bei jedem Push prüft der Workflow `.github/workflows/pages.yml` alles (Typprüf
 End-to-End-Tests). Nur bei einem Push auf `main` veröffentlicht er die App danach auf GitHub Pages:
 **https://frameforcelabs.github.io/HormoneX/**
 
-Gespeicherte Stände: Branch `v1` (Version 1.0.0) und Branch `v2` (Version 2.0.0).
+Gespeicherte Stände: Branch `v1` (Version 1.0.0), Branch `v2` (Version 2.0.0) und Branch `v3` (Version 3.0.0).
 
 Einmalig nötig: unter *Settings → Pages* als Quelle „GitHub Actions“ wählen.
 
@@ -63,26 +63,56 @@ Die Kurzbefehle legst du einmal selbst an. Die Anleitung Schritt für Schritt st
 Der Code dafür liegt gebündelt in `src/lib/health/` und `src/features/connect/`. Eine spätere iPhone-App
 (z. B. Capacitor mit HealthKit) kann diesen Teil ersetzen. Datenmodell und Duplikat-Erkennung bleiben dabei gleich.
 
+## iPhone und iPad: Knopf „Anderes Gerät“ (ab Version 3)
+
+HormoneX hat kein Konto und keinen Server. Damit iPhone und iPad trotzdem denselben Stand haben, bringt eine
+verschlüsselte Datei in iCloud Drive die Einträge von einem Gerät zum anderen.
+
+- **Der Knopf** sitzt oben rechts direkt neben dem Menü (Symbol mit zwei Geräten). Ein Punkt daran bedeutet: Seit der
+  letzten Sicherung gibt es neue Einträge oder Änderungen, die das andere Gerät noch nicht hat. Den Punkt gibt es erst,
+  wenn du einmal gesichert oder geladen hast. Dieselben zwei Knöpfe stehen auch unter *Menü → Daten*.
+- **Sichern:** „Für anderes Gerät sichern“ verschlüsselt alles in die Datei `HormoneX-Geraetewechsel.json`. Im
+  Teilen-Fenster „In Dateien sichern“ und iCloud Drive wählen. Liegt dort schon eine ältere Datei, fragt iOS, ob sie
+  ersetzt werden soll: „Ersetzen“. Fotos und Anhänge lassen sich ausschalten, dann wird die Datei kleiner.
+- **Laden:** Auf dem anderen Gerät „Von anderem Gerät laden“ und die Datei wählen. HormoneX zeigt vorher, was neu
+  ist, was sich unterscheidet und was nur auf diesem Gerät liegt. Dann wählst du:
+  - „Neue Einträge ergänzen“: Nur fehlende Einträge kommen dazu. Hier wird nichts geändert oder gelöscht.
+  - „Genau diesen Stand übernehmen“: Das Gerät bekommt genau den Stand der Datei, mit Änderungen, Löschungen und
+    Einstellungen. HormoneX fragt vorher nach; gibt es Einträge, die nur hier liegen, ein zweites Mal. PIN und Sperre
+    dieses Geräts bleiben.
+  - Beides lässt sich direkt danach rückgängig machen.
+  - Auf einem frisch eingerichteten Gerät schlägt HormoneX „Genau diesen Stand übernehmen“ vor. Dann kommen auch
+    Einheiten, Ziele und Profil mit.
+- **Passwort mit Face ID:** Beim ersten Sichern schlägt Safari ein starkes Passwort vor und speichert es im
+  iCloud-Schlüsselbund. Danach erscheint es über der Tastatur, und du bestätigst mit Face ID bzw. Touch ID. Dafür muss
+  der iCloud-Schlüsselbund auf beiden Geräten eingeschaltet sein.
+
+Grenzen: Es gibt keinen automatischen Abgleich, du tippst auf beiden Geräten. Hast du auf beiden Geräten neue Einträge
+gemacht, nimm „Neue Einträge ergänzen“; Änderungen und Löschungen kommen dann nicht mit. HormoneX speichert nicht, wann
+ein einzelner Eintrag geändert wurde, und kann deshalb bei zwei geänderten Fassungen nicht entscheiden, welche neuer ist.
+
 ## Datenschutz
 
 - Kein Konto, kein Tracking, keine Werbung, kein Server.
 - Daten liegen in IndexedDB im Browser; die App fordert dauerhaften Speicher an.
-- Daten verlassen das Gerät nur über Export (Backup, CSV, Bericht, Kalenderdatei).
+- Daten verlassen das Gerät nur über Export (Backup, Datei für das andere Gerät, CSV, Bericht, Kalenderdatei).
 - Einzige Netzwerkanfrage: die freiwillige Lebensmittelsuche bei Open Food Facts. Gesendet wird nur
   der Suchbegriff oder der Barcode, ohne Cookies und ohne Referrer.
 - Apple Health: Kurzbefehl-Links übergeben Werte an die Kurzbefehle-App auf demselben Gerät, nicht an einen Server.
   Die Export-Datei aus Apple Health wird nur lokal im Browser gelesen.
 - Backups lassen sich mit Passwort verschlüsseln (AES-256-GCM, PBKDF2-SHA-256 mit 310.000 Runden).
+- Die Datei für das andere Gerät ist immer so verschlüsselt. Das Passwort speichert nur der Schlüsselbund des Geräts.
+  HormoneX behält nur einen Prüfwert, um Tippfehler zu erkennen; er kommt in keine Sicherung.
 - Die PIN-Sperre ist nur ein Sichtschutz. Sie verschlüsselt keine Daten.
 
 ## Aufbau
 
 | Ordner | Inhalt |
 | --- | --- |
-| `src/lib/` | reine, getestete Logik: Datum, Zahlen, Laboreinheiten, Rechner, Einnahmeplan, Backup, Import, CSV, ICS |
+| `src/lib/` | reine, getestete Logik: Datum, Zahlen, Laboreinheiten, Rechner, Einnahmeplan, Backup mit Vergleich für den Gerätewechsel, Änderungsmerker, Gerätename, Import, CSV, ICS |
 | `src/lib/health/` | Apple-Health-Brücke: App-Links, Kurzbefehl-Links, Leser für Kurzbefehl-Text und Health-Export (ZIP/XML), Abgleich |
 | `src/db/` | Dexie-Datenbank mit versioniertem Schema, Typen, Aktionen mit Rückgängig |
-| `src/features/` | Seiten: Heute, Protokoll, Gesundheit (Körper, Befinden, Labor, Fotos), Training, Ernährung, Zeitachse, Kalender, Notizen, Rechner, Apple Health & Apps, Daten, Bericht, Einstellungen, Hilfe |
+| `src/features/` | Seiten: Heute, Protokoll, Gesundheit (Körper, Befinden, Labor, Fotos), Training, Ernährung, Zeitachse, Kalender, Notizen, Rechner, Apple Health & Apps, Daten mit „Anderes Gerät“, Bericht, Einstellungen, Hilfe |
 | `src/ui/` | Bausteine: Felder, Sheets, Toasts, SVG-Charts, Icons |
 | `e2e/` | Playwright-Tests und Testdaten |
 | `scripts/` | Erzeugung der App-Icons aus dem Logo |

@@ -137,3 +137,19 @@ export function fmtDuration(ms: number): string {
 export function isValidTime(t: unknown): t is string {
   return typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 }
+
+/** Zeitpunkt kurz: „heute, 14:32“ · „gestern, 08:10“ · „10.12.2026, 14:32“ (lokale Zeit) */
+export function fmtWhen(ts: number | string, today: ISODate): string {
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  const day = localDate(d);
+  const rel = relDays(day, today);
+  return `${rel === 'heute' || rel === 'gestern' ? rel : fmtDate(day)}, ${localTime(d)}`;
+}
+
+/** Mit Präposition: „von heute, 14:32“ · „von gestern, 08:10“ · „vom 10.12.2026, 14:32“ */
+export function fmtFromWhen(ts: number | string, today: ISODate): string {
+  const w = fmtWhen(ts, today);
+  if (!w) return '';
+  return (w.startsWith('heute') || w.startsWith('gestern') ? 'von ' : 'vom ') + w;
+}
