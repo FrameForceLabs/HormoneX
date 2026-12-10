@@ -30,7 +30,7 @@ Bei jedem Push prüft der Workflow `.github/workflows/pages.yml` alles (Typprüf
 End-to-End-Tests). Nur bei einem Push auf `main` veröffentlicht er die App danach auf GitHub Pages:
 **https://frameforcelabs.github.io/HormoneX/**
 
-Gespeicherte Stände: Branch `v1` (Version 1.0.0), Branch `v2` (Version 2.0.0) und Branch `v3` (Version 3.0.0).
+Gespeicherte Stände: Branch `v1` (Version 1.0.0), Branch `v2` (Version 2.0.0), Branch `v3` (Version 3.0.0) und Branch `v4` (Version 4.0.0, neues Design).
 
 Einmalig nötig: unter *Settings → Pages* als Quelle „GitHub Actions“ wählen.
 
@@ -91,6 +91,11 @@ Grenzen: Es gibt keinen automatischen Abgleich, du tippst auf beiden Geräten. H
 gemacht, nimm „Neue Einträge ergänzen“; Änderungen und Löschungen kommen dann nicht mit. HormoneX speichert nicht, wann
 ein einzelner Eintrag geändert wurde, und kann deshalb bei zwei geänderten Fassungen nicht entscheiden, welche neuer ist.
 
+## Design
+
+Dunkles Design „Neon Noir“ mit Glas, Neon-Cyan und Federbewegungen, angelehnt an native iOS-Apps. Farben, Schrift, Abstände,
+Bewegung, Kontrastwerte und die bewussten Abweichungen von der Vorlage stehen in [`DESIGN.md`](DESIGN.md).
+
 ## Datenschutz
 
 - Kein Konto, kein Tracking, keine Werbung, kein Server.
@@ -113,7 +118,8 @@ ein einzelner Eintrag geändert wurde, und kann deshalb bei zwei geänderten Fas
 | `src/lib/health/` | Apple-Health-Brücke: App-Links, Kurzbefehl-Links, Leser für Kurzbefehl-Text und Health-Export (ZIP/XML), Abgleich |
 | `src/db/` | Dexie-Datenbank mit versioniertem Schema, Typen, Aktionen mit Rückgängig |
 | `src/features/` | Seiten: Heute, Protokoll, Gesundheit (Körper, Befinden, Labor, Fotos), Training, Ernährung, Zeitachse, Kalender, Notizen, Rechner, Apple Health & Apps, Daten mit „Anderes Gerät“, Bericht, Einstellungen, Hilfe |
-| `src/ui/` | Bausteine: Felder, Sheets, Toasts, SVG-Charts, Icons |
+| `src/ui/` | Bausteine: Felder, Sheets, Toasts, SVG-Charts, Icons, Ring, Verlauf, Spritze, Figur (`viz.tsx`, `anatomy/`) |
+| `src/styles/` | Design-Tokens (`tokens.css`), Bausteine (`app.css`), Screens (`screens.css`) – erklärt in [`DESIGN.md`](DESIGN.md) |
 | `e2e/` | Playwright-Tests und Testdaten |
 | `scripts/` | Erzeugung der App-Icons aus dem Logo |
 

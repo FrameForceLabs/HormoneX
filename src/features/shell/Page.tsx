@@ -11,8 +11,10 @@ export function Page({ title, back, children, wide, actions, brand }: { title?: 
   const nav = useNavigate();
   const { open, openDevice } = useMenu();
   const [scrolled, setScrolled] = useState(false);
+  const [past, setPast] = useState(false);
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 4);
+    const on = () => { setScrolled(window.scrollY > 4); setPast(window.scrollY > 44); };
+    on();
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
@@ -20,7 +22,7 @@ export function Page({ title, back, children, wide, actions, brand }: { title?: 
 
   return (
     <>
-      <header className={'header' + (scrolled ? ' scrolled' : '')}>
+      <header className={'header' + (scrolled ? ' scrolled' : '') + (past ? ' past' : '')}>
         <div className="header-inner">
           {back ? (
             <button className="icon-btn" aria-label="Zurück" onClick={() => (back === true ? nav(-1) : nav(back))}><Icon name="chevL" /></button>

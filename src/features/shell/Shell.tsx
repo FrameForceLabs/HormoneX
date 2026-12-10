@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Sheet } from '../../ui/Sheet';
 import type { Settings } from '../../db/types';
@@ -36,7 +36,10 @@ export function Shell({ settings, children }: { settings: Settings; children: Re
   const [addOpen, setAddOpen] = useState(false);
   const [device, setDevice] = useState<DeviceStep | null>(null);
   const nav = useNavigate();
+  const { pathname } = useLocation();
   const { tabs, menu } = useNavItems(settings);
+  // aktiver Tab für die gleitende Markierung (−1 = Seite aus dem Menü)
+  const active = tabs.findIndex((t) => (t.to === '/' ? pathname === '/' : pathname === t.to || pathname.startsWith(t.to + '/')));
 
   return (
     <MenuCtx.Provider value={{ open: () => setMenuOpen(true), openDevice: (step = 'home') => { setMenuOpen(false); setDevice(step); } }}>
@@ -62,11 +65,11 @@ export function Shell({ settings, children }: { settings: Settings; children: Re
       <button className="fab" aria-label="Erfassen" onClick={() => setAddOpen(true)}><Icon name="plus" size={28} stroke={2.2} /></button>
 
       <nav className="tabbar" aria-label="Tabs">
-        <ul>
+        <ul style={{ '--n': tabs.length, '--i': Math.max(0, active) } as CSSProperties} data-none={active < 0 ? '' : undefined}>
           {tabs.map((t) => (
             <li key={t.to}>
               <NavLink to={t.to} end={t.end}>
-                <Icon name={t.icon} size={24} />{t.label}
+                <Icon name={t.icon} size={24} /><span>{t.label}</span>
               </NavLink>
             </li>
           ))}

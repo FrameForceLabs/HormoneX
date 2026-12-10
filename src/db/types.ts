@@ -24,14 +24,21 @@ export type Frequency =
   | { type: 'weekdays'; days: number[] } // ISO 1 = Mo … 7 = So
   | { type: 'perWeek'; n: number };
 
+/** Konzentration laut Etikett – nur Dokumentation, HormoneX rechnet damit nichts um */
+export type ConcUnit = 'mg/ml' | 'µg/ml' | 'IE/ml';
+export const CONC_UNITS: ConcUnit[] = ['mg/ml', 'µg/ml', 'IE/ml'];
+
 export interface Entry {
   id: string; name: string; abbr?: string; kind: EntryKind; category?: string;
   startDate: ISODate; endDate?: ISODate | null; phaseId?: string | null;
   halfLifeDays?: number | null; halfLifeSource?: string; note?: string; createdAt: number;
+  concentration?: number | null; concUnit?: ConcUnit | null;
 }
+/** volumeMl: selbst dokumentiertes Volumen je Einnahme (z. B. von der Spritze abgelesen), keine Umrechnung */
 export interface EntryVersion {
   id: string; entryId: string; validFrom: ISODate; dose: number; unit: DoseUnit;
   frequency: Frequency; slots: Slot[]; route: Route; note?: string; createdAt: number;
+  volumeMl?: number | null;
 }
 
 export type DoseStatus = 'open' | 'taken' | 'skipped';
@@ -42,7 +49,7 @@ export interface Dose {
   route: Route; site?: string | null; extra: boolean; note?: string; updatedAt: number;
 }
 
-export interface StackItem { name: string; abbr?: string; kind: EntryKind; category?: string; dose: number; unit: DoseUnit; frequency: Frequency; slots: Slot[]; route: Route }
+export interface StackItem { name: string; abbr?: string; kind: EntryKind; category?: string; dose: number; unit: DoseUnit; frequency: Frequency; slots: Slot[]; route: Route; volumeMl?: number | null; concentration?: number | null; concUnit?: ConcUnit | null }
 export interface Stack { id: string; name: string; items: StackItem[]; createdAt: number }
 
 export type RefType = 'range' | 'lt' | 'gt' | 'none';

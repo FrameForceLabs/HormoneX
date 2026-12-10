@@ -23,8 +23,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div className="toasts" role="status" aria-live="polite">
         {items.map((t) => (
-          <div key={t.id} className="toast">
-            {t.error ? <Icon name="alert" className="danger" /> : null}
+          <div key={t.id} className={'toast' + (t.error ? ' error' : '')}>
+            {t.error ? <Icon name="alert" className="danger" /> : <span className="toast-dot" aria-hidden="true" />}
             <span className="grow">{t.text}</span>
             {t.link ? (
               <ExtLink href={t.link.href} className="btn ghost sm" onOpen={() => { remove(t.id); t.link?.onOpen?.(); }}>

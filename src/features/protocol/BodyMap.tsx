@@ -1,39 +1,77 @@
-import { SITES, type Site } from '../../data/sites';
+import { useId } from 'react';
+import { SITES, sitePos, type Site } from '../../data/sites';
 import { relDays } from '../../lib/date';
+import { useSettings } from '../../lib/hooks';
+import { siteHeat } from '../../lib/protocolView';
+import { Figure } from '../../ui/anatomy/Figure';
+import { C, svgId } from '../../ui/tokens';
 
-/** Stilisierte Silhouette, eigene Zeichnung */
-function Silhouette() {
-  return (
-    <g fill="#171C24" stroke="#3A4352" strokeWidth="1.5">
-      <ellipse cx="100" cy="38" rx="22" ry="26" />
-      <path d="M88 62h24l2 12c14 2 30 8 36 16l10 70-6 54-12 2-4-52-6-24v60l6 30-8 120-6 22h-22l2-24-6-112-2-6-2 6-6 112 2 24H64l-6-22-8-120 6-30v-60l-6 24-4 52-12-2-6-54 10-70c6-8 22-14 36-16z" />
-    </g>
-  );
+/** Figur passend zum Profil (ohne Angabe: männliche Figur) */
+export function useFigureSex(): 'm' | 'w' {
+  const s = useSettings();
+  return s.profile.sex === 'w' ? 'w' : 'm';
 }
 
+/**
+ * Körperkarte vorne und hinten. Das Leuchten zeigt nur, wie kürzlich eine Stelle dokumentiert wurde –
+ * HormoneX schlägt keine Stelle vor.
+ */
 export function BodyMap({ lastUse, today, selected, onSelect }: { lastUse: Map<string, string>; today: string; selected?: string | null; onSelect: (s: Site) => void }) {
+  const sex = useFigureSex();
+  const id = svgId(useId());
   return (
     <div className="bodymap">
       {(['vorne', 'hinten'] as const).map((view) => (
         <figure key={view} style={{ margin: 0 }}>
           <svg viewBox="0 0 200 420" role="group" aria-label={`Körperkarte ${view}`}>
-            <Silhouette />
+            <defs>
+              <radialGradient id={`${id}-heat`}><stop offset="0" stopColor={C.accent} stopOpacity="0.8" /><stop offset="1" stopColor={C.accent} stopOpacity="0" /></radialGradient>
+            </defs>
+            <Figure sex={sex} view={view} id={`${id}-${view}`} />
             {SITES.filter((s) => s.view === view).map((s) => {
               const last = lastUse.get(s.id);
+              const heat = siteHeat(last, today);
               const isSel = selected === s.id;
+              const { x, y } = sitePos(s, sex);
               return (
-                <g key={s.id} className="site-dot" role="button" tabIndex={0} aria-label={`${s.label}${last ? ', zuletzt ' + relDays(last, today) : ', noch nicht genutzt'}`}
+                <g key={s.id} className={'site-dot' + (isSel ? ' sel' : '') + (last ? ' used' : '')} role="button" tabIndex={0} aria-pressed={isSel}
+                  aria-label={`${s.label}${last ? ', zuletzt ' + relDays(last, today) : ', noch nicht genutzt'}`}
                   onClick={() => onSelect(s)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(s); } }}>
-                  <circle className="hit" cx={s.x} cy={s.y} r={16} />
-                  <circle cx={s.x} cy={s.y} r={isSel ? 9 : 7} fill={isSel ? '#1F6BFF' : last ? '#5CA8FF' : '#000'} stroke={isSel ? '#fff' : '#5CA8FF'} strokeWidth={2} />
+                  <circle className="hit" cx={x} cy={y} r={16} />
+                  {heat > 0 ? <circle cx={x} cy={y} r={8 + 10 * heat} fill={`url(#${id}-heat)`} opacity={0.3 + 0.7 * heat} /> : null}
+                  <circle className="ring" cx={x} cy={y} r={isSel ? 8 : 6} />
+                  {isSel ? <circle className="sel-pulse" cx={x} cy={y} r={8} /> : null}
                 </g>
               );
             })}
           </svg>
-          <figcaption className="xs muted" style={{ textAlign: 'center' }}>{view === 'vorne' ? 'Vorne (deine linke Seite rechts im Bild)' : 'Hinten'}</figcaption>
+          <figcaption className="xs subtle" style={{ textAlign: 'center' }}>{view === 'vorne' ? 'Vorne (deine linke Seite rechts im Bild)' : 'Hinten'}</figcaption>
         </figure>
       ))}
     </div>
+  );
+}
+
+/** Kleine Vorschau (vorne und hinten) für die Protokoll-Seite, nur Anzeige */
+export function MiniSites({ lastUse, today }: { lastUse: Map<string, string>; today: string }) {
+  const sex = useFigureSex();
+  const id = svgId(useId());
+  return (
+    <svg className="mini-sites" viewBox="0 0 420 420" aria-hidden="true">
+      <defs>
+        <radialGradient id={`${id}-heat`}><stop offset="0" stopColor={C.accent} stopOpacity="0.9" /><stop offset="1" stopColor={C.accent} stopOpacity="0" /></radialGradient>
+      </defs>
+      {(['vorne', 'hinten'] as const).map((view, i) => (
+        <g key={view} transform={`translate(${i * 220} 0)`}>
+          <Figure sex={sex} view={view} id={`${id}-${view}`} />
+          {SITES.filter((s) => s.view === view).map((s) => {
+            const heat = siteHeat(lastUse.get(s.id), today);
+            const { x, y } = sitePos(s, sex);
+            return heat > 0 ? <circle key={s.id} cx={x} cy={y} r={10 + 14 * heat} fill={`url(#${id}-heat)`} opacity={0.35 + 0.65 * heat} /> : <circle key={s.id} cx={x} cy={y} r={4} fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="2" />;
+          })}
+        </g>
+      ))}
+    </svg>
   );
 }
 

@@ -279,7 +279,8 @@ test('Health-Export (ZIP): Workouts unter Training, Blutdruck und Blutzucker unt
   await page.getByRole('dialog').getByRole('button', { name: 'Löschen' }).click();
   await expect(page.getByText('Übernommene Apple-Health-Daten gelöscht')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Übernommene Daten löschen' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  // der Hinweis zum Übernehmen (8 s) kann noch daneben stehen: genau den Lösch-Hinweis rückgängig machen
+  await page.locator('.toast', { hasText: 'Übernommene Apple-Health-Daten gelöscht' }).getByRole('button', { name: 'Rückgängig' }).click();
   await expect(page.getByText(/2 Körperwerte · 1 Tag Ernährung · 1 Workout aus Apple Health/)).toBeVisible();
 
   // Falsche Datei: verständliche Meldung

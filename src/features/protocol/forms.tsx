@@ -7,11 +7,11 @@ import { uid } from '../../lib/id';
 import { db } from '../../db/db';
 import { createEntry, saveExtraDose } from '../../db/actions';
 import {
-  DOSE_UNITS, PHASE_TYPES, ROUTES, ROUTE_LABEL, SLOTS, SLOT_LABEL, isInjection,
-  type DoseUnit, type Entry, type EntryKind, type EntryVersion, type Frequency, type Phase, type PhaseType, type Route, type Slot, type Stack
+  CONC_UNITS, DOSE_UNITS, PHASE_TYPES, ROUTES, ROUTE_LABEL, SLOTS, SLOT_LABEL, isInjection,
+  type ConcUnit, type DoseUnit, type Entry, type EntryKind, type EntryVersion, type Frequency, type Phase, type PhaseType, type Route, type Slot, type Stack
 } from '../../db/types';
 import { CATALOG } from '../../data/substances';
-import { entrySchema, firstError, phaseSchema, versionSchema } from './schemas';
+import { concSchema, entrySchema, firstError, phaseSchema, versionSchema } from './schemas';
 import { ISO_WD_SHORT, localTime } from '../../lib/date';
 import { perWeekDays, versionAt } from '../../lib/schedule';
 import { BodyMap, lastUseBySite } from './BodyMap';
@@ -74,6 +74,29 @@ export function SlotPicker({ value, onChange, error }: { value: Slot[]; onChange
 interface EntryDraft {
   id: string; versionId: string; name: string; abbr: string; kind: EntryKind; category: string; route: Route;
   dose: number | null; unit: DoseUnit; frequency: Frequency; slots: Slot[]; startDate: string; phaseId: string; note: string;
+  concentration?: number | null; concUnit?: ConcUnit; volumeMl?: number | null;
+}
+
+/** Felder nur für Injektionen: Konzentration laut Etikett und selbst abgelesenes Volumen. Reine Dokumentation, keine Umrechnung. */
+export function InjectionDocFields({ unit, conc, concUnit, volume, onConc, onConcUnit, onVolume, errors, showConc = true }: {
+  unit: DoseUnit; conc?: number | null; concUnit?: ConcUnit; volume?: number | null; showConc?: boolean;
+  onConc?: (v: number | null) => void; onConcUnit?: (u: ConcUnit) => void; onVolume: (v: number | null) => void; errors: Record<string, string>;
+}) {
+  return (
+    <div className="doc-fields">
+      <div className="caps">Dokumentation (optional)</div>
+      {showConc && onConc && onConcUnit ? (
+        <div className="form-row">
+          <NumField label="Konzentration laut Etikett" value={conc ?? null} onChange={onConc} decimals={3} error={errors.concentration} />
+          <SelectField label="Einheit der Konzentration" value={concUnit ?? 'mg/ml'} onChange={onConcUnit} options={CONC_UNITS.map((u) => ({ value: u, label: u }))} />
+        </div>
+      ) : null}
+      {unit !== 'ml' ? (
+        <NumField label="Volumen je Einnahme" unit="ml" value={volume ?? null} onChange={onVolume} decimals={3} error={errors.volumeMl}
+          hint="So, wie du es selbst abliest. HormoneX rechnet nichts um und prüft keine Dosis." />
+      ) : <p className="hint small subtle">Die Menge ist in ml angegeben und erscheint so auch auf der Spritze.</p>}
+    </div>
+  );
 }
 
 export function EntryForm({ onClose, onSaved }: { onClose: () => void; onSaved?: (id: string) => void }) {
@@ -95,13 +118,19 @@ export function EntryForm({ onClose, onSaved }: { onClose: () => void; onSaved?:
   const [save, busy] = useGuard(async () => {
     const e = entrySchema.safeParse({ name: d.name, abbr: d.abbr || undefined, kind: d.kind, startDate: d.startDate });
     const freq = d.frequency.type === 'everyN' ? { ...d.frequency, anchor: d.frequency.anchor || d.startDate } : d.frequency;
-    const v = versionSchema.safeParse({ validFrom: d.startDate, dose: d.dose, unit: d.unit, frequency: freq, slots: d.slots, route: d.route });
-    const errs = { ...firstError(e), ...firstError(v) };
+    const inj = isInjection(d.route);
+    const volumeMl = inj && d.unit !== 'ml' ? d.volumeMl ?? null : null;
+    const concentration = inj ? d.concentration ?? null : null;
+    const v = versionSchema.safeParse({ validFrom: d.startDate, dose: d.dose, unit: d.unit, frequency: freq, slots: d.slots, route: d.route, volumeMl });
+    const c = concSchema.safeParse({ concentration, concUnit: concentration ? d.concUnit ?? 'mg/ml' : null });
+    const errs = { ...firstError(e), ...firstError(v), ...firstError(c) };
     setErrors(errs);
     if (Object.keys(errs).length) return;
     const now = Date.now();
-    const entry: Entry = { id: d.id, name: d.name.trim(), abbr: d.abbr.trim() || undefined, kind: d.kind, category: d.category || undefined, startDate: d.startDate, endDate: null, phaseId: d.phaseId || null, note: d.note || undefined, createdAt: now };
-    const version: EntryVersion = { id: d.versionId, entryId: d.id, validFrom: d.startDate, dose: d.dose!, unit: d.unit, frequency: freq, slots: d.slots, route: d.route, createdAt: now };
+    const entry: Entry = { id: d.id, name: d.name.trim(), abbr: d.abbr.trim() || undefined, kind: d.kind, category: d.category || undefined, startDate: d.startDate, endDate: null, phaseId: d.phaseId || null, note: d.note || undefined, createdAt: now,
+      ...(concentration ? { concentration, concUnit: d.concUnit ?? 'mg/ml' } : {}) };
+    const version: EntryVersion = { id: d.versionId, entryId: d.id, validFrom: d.startDate, dose: d.dose!, unit: d.unit, frequency: freq, slots: d.slots, route: d.route, createdAt: now,
+      ...(volumeMl ? { volumeMl } : {}) };
     await createEntry(entry, version);
     clearDraft();
     toast.show(`${entry.name} angelegt`);
@@ -140,6 +169,10 @@ export function EntryForm({ onClose, onSaved }: { onClose: () => void; onSaved?:
           <NumField label="Menge je Einnahme" value={d.dose} onChange={(dose) => setD({ ...d, dose })} decimals={3} error={errors.dose} />
           <SelectField label="Einheit" value={d.unit} onChange={(unit) => setD({ ...d, unit })} options={DOSE_UNITS.map((u) => ({ value: u, label: u }))} />
         </div>
+        {isInjection(d.route) ? (
+          <InjectionDocFields unit={d.unit} conc={d.concentration} concUnit={d.concUnit} volume={d.volumeMl} errors={errors}
+            onConc={(concentration) => setD({ ...d, concentration })} onConcUnit={(concUnit) => setD({ ...d, concUnit })} onVolume={(volumeMl) => setD({ ...d, volumeMl })} />
+        ) : null}
         <FrequencyEditor value={d.frequency} onChange={(frequency) => setD({ ...d, frequency })} anchorDefault={d.startDate} error={errors.frequency} />
         <SlotPicker value={d.slots} onChange={(slots) => setD({ ...d, slots })} error={errors.slots} />
         <div className="form-row">
@@ -158,16 +191,18 @@ export function VersionForm({ entry, versions, onClose }: { entry: Entry; versio
   const toast = useToast();
   const cur = versionAt(versions, today) ?? versions[versions.length - 1]!;
   const [d, setD, clearDraft] = useDraft('version-' + entry.id, () => ({
-    id: uid(), validFrom: today, dose: cur.dose as number | null, unit: cur.unit, frequency: cur.frequency, slots: cur.slots, route: cur.route, note: ''
+    id: uid(), validFrom: today, dose: cur.dose as number | null, unit: cur.unit, frequency: cur.frequency, slots: cur.slots, route: cur.route, note: '',
+    volumeMl: (cur.volumeMl ?? null) as number | null
   }));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [save, busy] = useGuard(async () => {
-    const v = versionSchema.safeParse({ validFrom: d.validFrom, dose: d.dose, unit: d.unit, frequency: d.frequency, slots: d.slots, route: d.route });
+    const volumeMl = isInjection(d.route) && d.unit !== 'ml' ? d.volumeMl ?? null : null;
+    const v = versionSchema.safeParse({ validFrom: d.validFrom, dose: d.dose, unit: d.unit, frequency: d.frequency, slots: d.slots, route: d.route, volumeMl });
     const errs = firstError(v);
     if (d.validFrom < entry.startDate) errs.validFrom = 'Das Datum liegt vor dem Beginn des Eintrags.';
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    await db.versions.put({ id: d.id, entryId: entry.id, validFrom: d.validFrom, dose: d.dose!, unit: d.unit, frequency: d.frequency, slots: d.slots, route: d.route, note: d.note || undefined, createdAt: Date.now() });
+    await db.versions.put({ id: d.id, entryId: entry.id, validFrom: d.validFrom, dose: d.dose!, unit: d.unit, frequency: d.frequency, slots: d.slots, route: d.route, note: d.note || undefined, createdAt: Date.now(), ...(volumeMl ? { volumeMl } : {}) });
     clearDraft();
     toast.show('Änderung gespeichert – gilt ab dem gewählten Datum');
     onClose();
@@ -187,6 +222,7 @@ export function VersionForm({ entry, versions, onClose }: { entry: Entry; versio
         <FrequencyEditor value={d.frequency} onChange={(frequency) => setD({ ...d, frequency })} anchorDefault={d.validFrom} error={errors.frequency} />
         <SlotPicker value={d.slots} onChange={(slots) => setD({ ...d, slots })} error={errors.slots} />
         <SelectField label="Anwendungsweg" value={d.route} onChange={(route) => setD({ ...d, route })} options={ROUTES.map((r) => ({ value: r, label: ROUTE_LABEL[r] }))} />
+        {isInjection(d.route) ? <InjectionDocFields unit={d.unit} showConc={false} volume={d.volumeMl} errors={errors} onVolume={(volumeMl) => setD({ ...d, volumeMl })} /> : null}
         <TextField label="Grund / Notiz (optional)" value={d.note} onChange={(note) => setD({ ...d, note })} />
       </div>
     </Sheet>
@@ -304,9 +340,11 @@ export function StackApply({ stack, onClose }: { stack: Stack; onClose: () => vo
     await db.transaction('rw', db.entries, db.versions, async () => {
       for (const it of stack.items) {
         const id = uid();
-        await db.entries.put({ id, name: it.name, abbr: it.abbr, kind: it.kind, category: it.category, startDate: start, endDate: null, createdAt: now });
+        await db.entries.put({ id, name: it.name, abbr: it.abbr, kind: it.kind, category: it.category, startDate: start, endDate: null, createdAt: now,
+          ...(it.concentration ? { concentration: it.concentration, concUnit: it.concUnit ?? 'mg/ml' } : {}) });
         const freq: Frequency = it.frequency.type === 'everyN' ? { ...it.frequency, anchor: start } : it.frequency;
-        await db.versions.put({ id: uid(), entryId: id, validFrom: start, dose: it.dose, unit: it.unit, frequency: freq, slots: it.slots, route: it.route, createdAt: now });
+        await db.versions.put({ id: uid(), entryId: id, validFrom: start, dose: it.dose, unit: it.unit, frequency: freq, slots: it.slots, route: it.route, createdAt: now,
+          ...(it.volumeMl ? { volumeMl: it.volumeMl } : {}) });
       }
     });
     toast.show(`Stack „${stack.name}“ angewendet`);

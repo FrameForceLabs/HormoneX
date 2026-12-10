@@ -1,0 +1,118 @@
+/*
+ * HormoneX Design-Tokens („Neon Noir“)
+ * Eine Quelle für Farbe, Schrift, Abstand, Radius, Tiefe und Bewegung.
+ * Alle Textfarben erfüllen WCAG AA auf jeder Fläche (geprüft, siehe DESIGN.md).
+ */
+:root {
+  color-scheme: dark;
+
+  /* ---------- Flächen (von hinten nach vorne) ---------- */
+  --bg: #050505;            /* Canvas, Deep Black */
+  --bg-2: #0A0A0B;          /* zweite Canvas-Stufe, Sidebar */
+  --surface: #111113;       /* Karte */
+  --surface-2: #161618;     /* Karte angehoben, Zeile gedrückt */
+  --elevated: #1C1C1F;      /* Blätter, Toasts, Popover */
+  --well: #0B0B0D;          /* Eingabefelder (vertieft) */
+  --raised: var(--surface-2);
+  --glass: rgba(20, 20, 23, 0.72);
+  --glass-strong: rgba(26, 26, 30, 0.9);
+
+  /* Linien: halbtransparent, damit sie auf jeder Fläche gleich wirken */
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --line-faint: rgba(255, 255, 255, 0.05);
+
+  /* ---------- Text ---------- */
+  --text: #F5F5F7;          /* primär */
+  --silver: #D4D4D8;        /* betont sekundär */
+  --muted: #A1A1AA;         /* sekundär */
+  --subtle: #8E8E96;        /* tertiär (AA ≥ 5,2:1) */
+  --faint: #6B6B74;         /* nur Bedienelemente, nie Fließtext (3,5:1) */
+
+  /* ---------- Akzent: Electric Cyan + Logo-Blau ---------- */
+  --accent: #00E5FF;
+  --accent-2: #2B8CFF;      /* Blau aus dem Logo, für Verläufe */
+  --accent-deep: #00B8D4;
+  --accent-ink: #00161B;    /* Text auf Cyan (12:1) */
+  --accent-soft: rgba(0, 229, 255, 0.12);
+  --accent-line: rgba(0, 229, 255, 0.4);
+  --primary: var(--accent);
+
+  /* ---------- Status (immer mit Symbol und Wort) ---------- */
+  --ok: #34D399;
+  --warn: #FBBF24;
+  --danger: #FF6B7A;
+  --ok-soft: rgba(52, 211, 153, 0.12);
+  --warn-soft: rgba(251, 191, 36, 0.1);
+  --danger-soft: rgba(255, 107, 122, 0.12);
+
+  /* ---------- Schrift: SF Pro auf Apple-Geräten, sonst Inter/Systemschrift ---------- */
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro', 'Inter', 'Inter Variable', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro', 'Inter', 'Inter Variable', system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
+  /* Größen (px) / Zeilenhöhe – angelehnt an die iOS-Textstile */
+  --fs-display: 34px;   /* Large Title */
+  --fs-title1: 28px;
+  --fs-title2: 22px;
+  --fs-title3: 20px;
+  --fs-headline: 17px;
+  --fs-body: 16px;      /* nie kleiner in Eingabefeldern */
+  --fs-callout: 15px;
+  --fs-subhead: 14px;
+  --fs-footnote: 13px;
+  --fs-caption: 12px;
+
+  /* ---------- Abstand: 4 · 8 · 12 · 16 · 24 · 32 · 48 ---------- */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px; --sp-7: 48px;
+  /* ältere Namen bleiben gültig */
+  --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px; --s5: 40px; --s6: 48px;
+
+  /* ---------- Radius: 12 · 16 · 20 · 28 ---------- */
+  --r-sm: 12px; --r-md: 16px; --r-lg: 20px; --r-xl: 28px; --r-pill: 999px;
+  --r1: 10px; --r2: 14px; --r3: 20px;
+
+  /* ---------- Tiefe und Leuchten ---------- */
+  --hi: inset 0 1px 0 rgba(255, 255, 255, 0.06);                  /* Lichtkante oben */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 10px 30px -8px rgba(0, 0, 0, 0.7);
+  --shadow-3: 0 24px 64px -12px rgba(0, 0, 0, 0.8);
+  --glow-sm: 0 0 12px rgba(0, 229, 255, 0.45);
+  --glow-md: 0 0 24px -4px rgba(0, 229, 255, 0.5);
+  --glow-lg: 0 0 48px -8px rgba(0, 229, 255, 0.45);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent), 0 0 16px 2px rgba(0, 229, 255, 0.45);
+
+  /* ---------- Bewegung ---------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);   /* Ersatz ohne linear() */
+  --spring: var(--ease-spring);
+  --spring-soft: var(--ease-out);
+  --dur-1: 120ms;   /* Druck, Farbe */
+  --dur-2: 200ms;   /* kleine Wechsel */
+  --dur-3: 280ms;   /* Segment, Tab-Linie */
+  --dur-4: 350ms;   /* Blätter, Karten */
+  --dur-5: 480ms;   /* Füllstände, Ringe */
+  --stagger: 40ms;
+
+  /* ---------- Rahmen ---------- */
+  --tap: 44px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --tabbar-h: 64px;
+  --tabbar-gap: 10px;
+  --header-h: 52px;
+  --sidebar-w: 256px;
+  --kb: 0px;
+}
+
+/* Echte Federkurven, wo der Browser linear() kann (Safari 17.2+, Chrome 113+) */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* Feder k = 380, d = 26: 6 % Überschwingen */
+    --spring: linear(0, 0.0895, 0.2846, 0.5045, 0.7021, 0.8556, 0.9609, 1.0234, 1.0529, 1.0601, 1.0542, 1.0423, 1.0291, 1.0173, 1.0082, 1.0021, 0.9984, 0.9968, 0.9964, 0.9968, 0.9975, 0.9983, 1);
+    /* Feder k = 500, d = 34: 2,5 % Überschwingen, für Segmente und Linien */
+    --spring-soft: linear(0, 0.056, 0.1848, 0.342, 0.4993, 0.6406, 0.7581, 0.8501, 0.9181, 0.9653, 0.9958, 1.0137, 1.0225, 1.0253, 1.0242, 1.0212, 1.0172, 1.0132, 1.0096, 1.0065, 1.0041, 1.0023, 1);
+  }
+}

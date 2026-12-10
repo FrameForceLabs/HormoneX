@@ -1,0 +1,252 @@
+# HormoneX – Design-System „Neon Noir“
+
+Stand: Design-Überarbeitung nach v3. Ziel: eine Web-App, die sich auf dem iPhone wie eine native App anfühlt – tiefschwarz, ruhig, präzise, mit sparsamem Neon-Cyan.
+
+Die TRT+-App (zwei Bildschirmaufnahmen vom 22.11.2026) diente als **Anregung für Anmutung und Bewegung**. Aus ihr ist nichts übernommen: keine Grafiken, Texte, Symbole oder Abläufe. Figur, Spritze, Symbole und Illustrationen sind eigene SVGs. Wo TRT+ Funktionen zeigt, die der HormoneX-Bau-Prompt ausschließt, wurde bewusst anders gebaut (siehe „Bewusste Abweichungen“).
+
+Dateien:
+
+| Datei | Inhalt |
+| --- | --- |
+| `src/styles/tokens.css` | alle Design-Tokens als CSS-Variablen (eine Quelle) |
+| `src/ui/tokens.ts` | dieselben Farben für SVG und Diagramme, Eintragsfarben, `svgId()` |
+| `src/styles/app.css` | Grundlagen und Bausteine (Shell, Karten, Knöpfe, Formulare, Blätter, Hinweise …) |
+| `src/styles/screens.css` | Screens Heute, Protokoll, Eintrag, Injektionsstellen, Körper |
+| `src/ui/viz.tsx` | Ring, Donut, Verlauf (Spark), Spritze, Leer-Illustration, Partikel |
+| `src/ui/anatomy/` | eigene stilisierte Figur (Mann/Frau, vorne/hinten), Messband-Positionen |
+| `src/lib/protocolView.ts` | reine Anzeige-Logik (dokumentiertes Volumen, nächster Termin, zuletzt genutzte Stelle) |
+
+---
+
+## 1. Tokens
+
+### Flächen (von hinten nach vorne)
+
+| Token | Wert | Verwendung |
+| --- | --- | --- |
+| `--bg` | `#050505` | Canvas (Deep Black), Statusleiste, PWA-Hintergrund |
+| `--bg-2` | `#0A0A0B` | Seitenleiste |
+| `--surface` | `#111113` | Karte |
+| `--surface-2` | `#161618` | angehobene Karte, gedrückte Zeile |
+| `--elevated` | `#1C1C1F` | Blätter, Hinweise |
+| `--well` | `#0B0B0D` | Eingabefelder (vertieft) |
+| `--glass` / `--glass-strong` | `rgba(20,20,23,.72)` / `rgba(26,26,30,.9)` | Tab-Leiste, Blatt, Hinweis (mit `backdrop-filter`) |
+| `--line` / `--line-strong` / `--line-faint` | Weiß 8 % / 14 % / 5 % | Haarlinien, wirken auf jeder Fläche gleich |
+
+Hintergrund: eine feste Ebene (`body::before`) mit drei weichen Lichtflecken (Cyan oben links, Logo-Blau oben rechts, Violett unten) und darüber feines Korn (`body::after`, SVG-Rauschen, 3,5 %). Sie wird beim Scrollen nicht neu gezeichnet.
+
+### Text
+
+| Token | Wert | Einsatz |
+| --- | --- | --- |
+| `--text` | `#F5F5F7` | primär |
+| `--silver` | `#D4D4D8` | betont sekundär |
+| `--muted` | `#A1A1AA` | sekundär |
+| `--subtle` | `#8E8E96` | tertiär, Fußnoten |
+| `--faint` | `#6B6B74` | nur Bedienelemente und Platzhalter, nie Fließtext |
+
+### Akzent und Status
+
+| Token | Wert | Einsatz |
+| --- | --- | --- |
+| `--accent` | `#00E5FF` | Electric Cyan: aktive Elemente, Hauptknopf, Fokus, Messwerte |
+| `--accent-2` | `#2B8CFF` | Blau aus dem Logo, nur in Verläufen |
+| `--accent-deep` | `#00B8D4` | untere Kante des Hauptknopfs |
+| `--accent-ink` | `#00161B` | Schrift auf Cyan |
+| `--ok` | `#34D399` | genommen, erledigt |
+| `--warn` | `#FBBF24` | unbestätigt, ausgelassen |
+| `--danger` | `#FF6B7A` | Löschen, Notfall |
+
+Status steht nie nur als Farbe: immer Symbol **und** Wort („✓ genommen“, „? unbestätigt“).
+
+### Eintragsfarben
+
+Jeder Eintrag bekommt eine feste Farbe aus seiner ID (FNV-1a über sechs Farbtöne). Sie dient nur der Wiedererkennung (Symbol-Kachel, Punkt, Balken), nie einer Wertung, und vermeidet die Statusfarben:
+`#00E5FF` · `#A78BFA` · `#60A5FA` · `#F472B6` · `#FB923C` · `#818CF8`.
+
+### Schrift
+
+`-apple-system, SF Pro Text/Display, Inter, system-ui …` – auf Apple-Geräten SF Pro, sonst Inter oder die Systemschrift. Es wird keine Schrift mitgeliefert (schneller Start, offline, kein Abruf fremder Server). Ziffern immer `tabular-nums`, damit Werte beim Ändern nicht springen.
+
+| Stil | Größe | Einsatz |
+| --- | --- | --- |
+| Large Title | 34 px (32 px mobil) | Seitentitel |
+| Title 1–3 | 28 / 22 / 20 px | Karten-Hauptwerte, Abschnitte |
+| Headline | 17 px | Namen in Karten |
+| Body | 16 px | Text, **alle Eingabefelder** (kein Zoom unter iOS) |
+| Callout / Subhead / Footnote / Caption | 15 / 14 / 13 / 12 px | Zusatzinfos, Großbuchstaben-Labels (12 px, +0,09 em) |
+| Hero-Zahl | 42–50 px | Dosis, Gewicht, Phasentag |
+
+### Abstand und Radius
+
+Abstand `4 · 8 · 12 · 16 · 24 · 32 · 48` (`--sp-1 … --sp-7`). Radius `12 · 16 · 20 · 28` und Pille (`--r-sm … --r-xl`, `--r-pill`): Zeilen und Felder 12–14, Karten 20, Hero-Karten und Blätter 28.
+
+### Tiefe und Leuchten
+
+| Token | Wirkung |
+| --- | --- |
+| `--hi` | 1-px-Lichtkante oben (Glas) |
+| `--shadow-1…3` | Schatten für Karte, schwebende Elemente, Dialog |
+| `--glow-sm/md/lg` | Cyan-Leuchten (Hauptknopf, aktive Elemente) |
+| `--focus-ring` | Neon-Fokusring, nur bei Tastatur (`:focus-visible`) |
+
+### Bewegung
+
+| Token | Wert |
+| --- | --- |
+| `--spring` | echte Federkurve k = 380, d = 26 (6 % Überschwingen) über `linear()`; Ersatz `cubic-bezier(.34,1.4,.64,1)` |
+| `--spring-soft` | Feder k = 500, d = 34 (2,5 %) für Segmente, Linien, Blätter |
+| `--ease-out` | `cubic-bezier(.22,1,.36,1)` für Füllstände (kein Überschwingen bei Messwerten) |
+| `--dur-1 … --dur-5` | 120 / 200 / 280 / 350 / 480 ms |
+| `--stagger` | 40 ms zwischen Listenelementen |
+
+Alle Bewegungen stehen in `@media (prefers-reduced-motion: no-preference)`; bei „Bewegung reduzieren“ gibt es keine Federn, kein Schimmern, kein Pulsieren, und nichts bleibt unsichtbar.
+
+---
+
+## 2. Kontrast (WCAG AA, gemessen)
+
+Kontrastverhältnis Text zu Fläche. Letzte Spalte: ungünstigster Fall auf der getönten Hero-Karte (14 % der Farbe über `#111113`).
+
+| Farbe | Wert | `#050505` | `#111113` | `#161618` | `#1C1C1F` | getönt |
+| --- | --- | --- | --- | --- | --- | --- |
+| text | `#F5F5F7` | 18,7 | 17,3 | 16,6 | 15,6 | 11,9 |
+| silver | `#D4D4D8` | 13,8 | 12,8 | 12,2 | 11,5 | 9,4 |
+| muted | `#A1A1AA` | 8,0 | 7,4 | 7,1 | 6,6 | 6,0 |
+| subtle | `#8E8E96` | 6,3 | 5,8 | 5,6 | 5,2 | 4,8 |
+| faint (nur UI) | `#6B6B74` | 3,9 | 3,6 | 3,4 | 3,2 | 3,2 |
+| accent | `#00E5FF` | 13,2 | 12,3 | 11,7 | 11,1 | 9,2 |
+| ok | `#34D399` | 10,6 | 9,8 | 9,4 | 8,8 | 7,7 |
+| warn | `#FBBF24` | 12,2 | 11,3 | 10,8 | 10,2 | 8,6 |
+| danger | `#FF6B7A` | 7,4 | 6,9 | 6,6 | 6,2 | 5,7 |
+| Eintrag violett | `#A78BFA` | 7,5 | 6,9 | 6,6 | 6,2 | 5,7 |
+| Eintrag blau | `#60A5FA` | 8,0 | 7,4 | 7,1 | 6,7 | 6,0 |
+| Eintrag pink | `#F472B6` | 7,7 | 7,1 | 6,8 | 6,4 | 5,8 |
+| Eintrag orange | `#FB923C` | 9,0 | 8,3 | 8,0 | 7,5 | 6,7 |
+| Eintrag indigo | `#818CF8` | 6,8 | 6,3 | 6,1 | 5,7 | 5,2 |
+| Logo-Blau | `#2B8CFF` | 6,1 | 5,7 | 5,4 | 5,1 | 4,8 |
+
+Schrift auf Cyan (`#00161B` auf `#00E5FF`): 12,1 : 1. Haken auf Grün: 8,9 : 1. Alle Texte ≥ 4,5 : 1; `faint` wird nur für Rahmen, Pfeile und Platzhalter genutzt (≥ 3 : 1 für Bedienelemente).
+
+Tippziele: mindestens 44 × 44 px (kleinere Knöpfe wie das Schließen-Kreuz bekommen eine unsichtbare 44-px-Fläche).
+
+---
+
+## 3. Bausteine
+
+| Baustein | Aufbau |
+| --- | --- |
+| **Karte** | `--surface` mit 3,5 % Lichtverlauf von oben, Haarlinie, Lichtkante, Radius 20 |
+| **Hero-Karte** | Radius 28, Licht in der Eintragsfarbe von oben rechts, oben eine leuchtende Kante in der Eintragsfarbe, die nach unten ausläuft |
+| **Glas** | Tab-Leiste, Blatt, Hinweis: halbtransparent mit `blur(24–30px) saturate(180%)` |
+| **Symbol-Kachel** | 44 px (60 px groß), Glasfläche, Symbol in der Eintragsfarbe mit leichtem Leuchten |
+| **Hauptknopf** | Cyan-Verlauf mit dunkler Schrift, Lichtkante, Cyan-Leuchten; beim Drücken 97 % und stärkeres Leuchten |
+| **Tab-Leiste** | schwebende Glas-Pille über dem Home-Indikator, gleitende Markierung und Neon-Linie über dem aktiven Tab |
+| **Seitenleiste (≥ 1024 px)** | Glas, aktiver Eintrag mit Neon-Strich links |
+| **Segmente** | iOS-Segment mit gleitendem Schieber |
+| **Ring / Donut** | Fortschritt bzw. Anteile, füllt sich beim Erscheinen, Leuchten in der Ringfarbe |
+| **Verlauf (Spark)** | monotone Kurve (kein Überschwingen über Messwerte), Fläche mit Farbverlauf, leuchtender letzter Punkt; Lücken werden nie als 0 gezeichnet |
+| **Spritze** | eigene SVG: Glaszylinder, Skala (1/2/3/5/10/20 ml je nach Volumen), Flüssigkeit in der Eintragsfarbe, Stopfen gleitet. Zeigt **nur ein dokumentiertes Volumen** |
+| **Figur** | eigene stilisierte Silhouette (Mann/Frau, vorne/hinten), Glasfüllung, Leuchtkante |
+| **Kartenstapel** | Stacks als Stapel aus drei Karten; beim Zeigen fächern sie auf |
+| **Blatt** | von unten mit Feder, Griff, Glas; ab 720 px als Dialog in der Mitte |
+| **Hinweis (Toast)** | Glas mit Neon-Kante und Punkt; Fehler mit roter Kante und Symbol; „Rückgängig“ immer dabei, wenn etwas gelöscht oder geändert wurde |
+| **Leerer Zustand** | eigene Illustration (Orbit mit Symbol), Titel, kurzer Text, ein klarer Knopf |
+| **Laden** | Schimmer-Platzhalter in Kartenform statt leerer Seite |
+| **Großer Titel** | wie in iOS: der kleine Titel in der Kopfzeile erscheint erst, wenn der große aus dem Bild gescrollt ist |
+
+---
+
+## 4. Mikro-Interaktionen
+
+| Auslöser | Was passiert | Dauer / Kurve |
+| --- | --- | --- |
+| Tab wechseln | Markierung gleitet zum neuen Tab, Neon-Linie folgt, Symbol leuchtet auf | 350 ms, `--spring-soft` |
+| Segment wählen | Schieber gleitet | 280 ms, `--spring-soft` |
+| Knopf drücken | auf 97 % (Tab 92 %, runde Knöpfe 90 %) | 120–200 ms, `--spring` |
+| Einnahme abhaken | Kreis springt auf (60 % → 100 %), Haken zeichnet sich von links | 350 ms Feder / 280 ms |
+| Letzte offene Einnahme bestätigt | Ring füllt sich grün, 14 Partikel fliegen aus der Mitte, Zähler wird grün | 900 ms / 950 ms |
+| Seite öffnen | Inhalt gleitet 6 px nach oben und blendet ein | 350 ms |
+| Listen und Karten | erscheinen nacheinander (40 ms Versatz) | 350 ms |
+| Spritze erscheint | Stopfen gleitet auf das dokumentierte Volumen, Flüssigkeit füllt sich | 900 ms, ohne Überschwingen |
+| Verlauf erscheint | Kurve wird von links aufgedeckt, dann springt der letzte Punkt auf | 900 ms, Punkt ab 720 ms |
+| Messbänder (Körper) | Bänder zeichnen sich nacheinander um die Figur, erfasste Bänder leuchten nach | 700 ms, 60 ms Versatz |
+| Beschriftung an der Figur berühren | zugehöriges Band wird dicker und heller | 200 ms |
+| Stelle auf der Körperkarte wählen | Punkt füllt sich, ein Ring pulsiert langsam nach außen | 1,8 s |
+| Blatt öffnen | gleitet von unten (mobil) bzw. wächst aus 96 % (Dialog) | 480 ms / 350 ms Feder |
+| Hinweis erscheint | steigt 14 px auf und wächst aus 96 % | 350 ms, `--spring` |
+| Kartenstapel berühren | hintere Karten fächern weiter auf | 280 ms, `--spring` |
+| Laden | Schimmer läuft über die Platzhalter | 1,4 s, wiederholt |
+
+---
+
+## 5. Screens
+
+### Heute
+- Kopf: Datum in Cyan-Großbuchstaben, großer Titel, Zähler „X von Y“ (grün, sobald alles erledigt ist), dünne Fortschrittslinie.
+- Hero „Als Nächstes“: Tageszeit und Uhrzeit, Symbol nach Anwendungsweg, Name, große Dosis, „in 0,2 ml · dokumentiert“ (nur wenn selbst eingetragen), Anwendungsweg und zuletzt dokumentierte Stelle; bei Injektionen mit dokumentiertem Volumen die Spritze mit Skala. Knöpfe „Bestätigen“ und „Details“. Sonst „Alles erledigt“ (Ring, Partikel) oder „Heute nichts geplant“ mit dem nächsten Termin.
+- Einnahmen nach Tageszeit, runder Haken, Farbpunkt des Eintrags.
+- „Schnell erfassen“: Gewicht, Check-in, Einzeldosis, Blutdruck.
+- Kacheln: Gewicht mit Verlauf (30 Tage), Ernährung mit Ring, Training, Check-in, Schritte, nächster Bluttest.
+- 14-Tage-Streifen mit Symbol je Tag und Trainingsmarke.
+
+### Protokoll
+- Phase als Hero-Karte mit großem „Tag X“ und Fortschritt bei festem Ende.
+- Einträge als Karten: Symbol, Name, Weg und Kategorie; Kenndaten-Kacheln (Menge je Einnahme, Rhythmus, Konzentration laut Etikett, dokumentiertes Volumen); die Halbwertszeit nur, wenn selbst eingetragen, gestrichelt als Rechenmodell gekennzeichnet und mit Quelle; nächste Einnahme, zuletzt dokumentierte Stelle, Knopf „Einzeldosis“.
+- Injektionsstellen-Vorschau (Mini-Figur vorne und hinten mit Leuchten).
+- Wochensummen mit Fortschrittsbalken in der Eintragsfarbe; Einheiten werden nie addiert.
+- Stacks als Kartenstapel.
+
+### Eintrag
+- Kopf mit großer Symbol-Kachel; Plan-Karte mit großer Dosis, dokumentiertem Volumen, Konzentration (antippen zum Ändern) und Spritze mit Skala („nur Anzeige“).
+- Änderungshistorie als Zeitleiste, Rechenmodell unverändert deutlich als Modell markiert.
+
+### Injektionsstellen
+- Eigene Figur vorne und hinten; Leuchten zeigt nur, **wie kürzlich** eine Stelle dokumentiert wurde (28 Tage). Legende: „Keine Empfehlung“.
+- „Verlauf der Stellen“: die letzten acht dokumentierten Stellen als Zeitleiste, ausdrücklich „nur Rückblick, kein Plan“.
+- Übersicht aller Stellen mit „zuletzt vor X Tagen“.
+
+### Gesundheit › Körper
+- Gewicht als Hero mit großer Zahl, Veränderung im Zeitraum, 7-Tage-Mittel und Verlauf; Zeitraum 30 T / 90 T / 1 J.
+- Körperfett als Donut (fettfrei / Fett) und FFMI.
+- Umfänge an der Figur (Mann/Frau umschaltbar): Messband an der Messstelle, leuchtend wenn erfasst, Beschriftung mit letztem Wert; antippen öffnet Verlauf und Eintragen.
+- Alle Werte als Kacheln mit Mini-Verlauf; nicht erfasste Werte gestrichelt („noch nicht erfasst“, nie 0).
+- Detailansicht mit Hero (letzter Wert, Veränderung), Diagramm und Liste.
+
+---
+
+## 6. Bezug zu TRT+ (Anregung, keine Übernahme)
+
+| Aufnahme | Zeit | Gesehen | In HormoneX |
+| --- | --- | --- | --- |
+| Video 1 (14:21, 58 s) | 0:00–0:06 | Kopf „Today · Next …“, Zähler „0 of 2“, dünne Linie | Kopf von Heute mit Datum, Zähler, Fortschrittslinie |
+| Video 1 | 0:00–0:58 | Dosis-Karten „50 mg in 0.20 mL“ mit Uhrzeit, Weg und Haken | Hero und Einnahmezeilen; Volumen nur, wenn du es dokumentierst |
+| Video 1 | 0:00–0:58 | große Spritze rechts neben den Karten | eigene Spritzen-Grafik mit Skala im Hero und auf der Eintragsseite |
+| Video 1 | 0:03–0:57 | Plus/Minus ändert die Dosis, Spritzen-Galerie (verschiedene Größen, Pen „in clicks“) | **nicht gebaut** (Dosisrechner) |
+| Video 1 | durchgehend | „T Fluctuation“-Wellenlinie | **nicht gebaut** (simulierter Spiegel); das bestehende Rechenmodell bleibt getrennt und gekennzeichnet |
+| Video 1 | durchgehend | schwebende Tab-Pille mit Leuchten hinter dem aktiven Tab | schwebende Glas-Tab-Leiste mit gleitender Markierung und Neon-Linie |
+| Video 1 | durchgehend | Kürzel der Stellen unter der Kurve | Zeitleiste „Verlauf der Stellen“ (nur Rückblick) |
+| Video 2 (16:14, 32 s) | 0:00–0:03 | Blatt „Injection Rotation“: Reihenfolge-Chips, Raster der Stellen | Übersicht aller Stellen und Körperkarte; **keine** geplante Reihenfolge |
+| Video 2 | 0:05–0:13, 0:27–0:32 | Muskel-Anatomie mit markierter Stelle, Muskel-Chips | eigene stilisierte Figur mit leuchtenden, antippbaren Stellen |
+| Video 2 | 0:15–0:25 | Wissenstexte zu Technik, Nadeln und Volumen je Stelle | **nicht gebaut** (keine Empfehlungen) |
+
+---
+
+## 7. Bewusste Abweichungen (Regeln aus dem Bau-Prompt gehen vor)
+
+- **Kein Dosisrechner, kein Plus/Minus an der Spritze.** Die Spritze zeigt ausschließlich ein Volumen, das du selbst dokumentierst (Einheit ml oder Feld „Volumen je Einnahme“). Aus der Konzentration wird nie etwas umgerechnet.
+- **Kein simulierter Hormonspiegel.** Das vorhandene Rechenmodell (eigene Halbwertszeit, „Modellierte Restmenge, kein Blutspiegel“) bleibt das einzige Modell und ist optisch getrennt (gestrichelt).
+- **Keine Empfehlung für Injektionsstellen**, keine Rotationsreihenfolge, keine Technik- oder Volumentexte. Das Leuchten zeigt nur, wie kürzlich eine Stelle dokumentiert wurde.
+- **Kein Gesamtscore** im Labor und nirgendwo sonst; Veränderungen (Pfeile) sind farblich neutral, ohne „gut“ oder „schlecht“.
+- **Eigene Grafiken**: Figur, Spritze, Symbole und Illustrationen sind selbst gezeichnete SVGs.
+- **CSS statt Tailwind und Framer Motion**: Federkurven über CSS `linear()`, Übergänge und Keyframes. Gleiche Wirkung, keine zusätzliche Bibliothek, schneller Start, offline.
+- **Nur dunkel**, Deutsch, mobil zuerst; ab 720 px Dialoge statt Blätter, ab 1024 px Seitenleiste.
+
+---
+
+## 8. Qualität
+
+- 60 fps: bewegt werden nur `transform` und `opacity` (plus Strichlängen in SVG); der Hintergrund ist eine feste Ebene. Dauerhaft läuft nur, was einen Zustand zeigt: Lade-Schimmer, der langsame gestrichelte Ring im Hero (wenn keine Spritze gezeigt wird), der Puls an einer gewählten Stelle und der Punkt am Geräte-Knopf.
+- Barrierefreiheit: Kontrast siehe oben, Tippziele ≥ 44 px, Neon-Fokusring bei Tastatur, alle Grafiken mit Beschriftung (z. B. „Spritze, 0,2 ml dokumentiert (Skala 1 ml)“), „Bewegung reduzieren“ wird beachtet.
+- Datenschutz: keine Schriften, Bilder oder Skripte von fremden Servern; alles bleibt auf dem Gerät.
+- Datenmodell: neue, optionale Felder (`Entry.concentration/concUnit`, `EntryVersion.volumeMl`, dieselben in Stacks). Alte Backups und Einträge ohne diese Felder bleiben gültig (Tests in `src/lib/protocolView.test.ts`).

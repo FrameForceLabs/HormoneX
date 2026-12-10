@@ -20,7 +20,7 @@ const LANES: { id: Lane; label: string; h: number }[] = [
   { id: 'phasen', label: 'Phasen', h: 30 }, { id: 'dosis', label: 'Einnahmen & Änderungen', h: 34 }, { id: 'labor', label: 'Bluttests', h: 26 },
   { id: 'gewicht', label: 'Gewicht', h: 72 }, { id: 'volumen', label: 'Trainings\u00ADvolumen', h: 48 }, { id: 'kalorien', label: 'Kalorien', h: 48 }, { id: 'befinden', label: 'Befinden (Stimmung)', h: 44 }
 ];
-const PHASE_COLOR: Record<string, string> = { TRT: '#1F6BFF', Blast: '#5CA8FF', Cruise: '#2E7D9A', Pause: '#3A4352', Supplements: '#2FD08A' };
+const PHASE_COLOR: Record<string, string> = { TRT: '#2B8CFF', Blast: '#00E5FF', Cruise: '#00B8D4', Pause: '#52525B', Supplements: '#A78BFA' };
 
 /** Zeitachse: Phasen, Dosisänderungen, Bluttests, Gewicht, Volumen, Kalorien und Befinden untereinander */
 export default function Timeline() {
@@ -70,12 +70,12 @@ export default function Timeline() {
     for (const l of lanes) {
       const top = y;
       const h = l.h;
-      out.push(<rect key={l.id + 'bg'} x={0} y={top} width={W} height={h} fill="#0F1217" />);
+      out.push(<rect key={l.id + 'bg'} x={0} y={top} width={W} height={h} fill="#0B0B0D" />);
       if (l.id === 'phasen') {
         for (const p of proto.phases) {
           const a = Math.max(0, x(p.start)); const b = Math.min(W, x(p.end ?? to) + px);
           if (b <= 0 || a >= W) continue;
-          out.push(<g key={p.id}><rect x={a} y={top + 4} width={Math.max(2, b - a)} height={h - 8} rx={4} fill={PHASE_COLOR[p.type] ?? '#3A4352'} fillOpacity={0.55} /><text x={a + 4} y={top + h / 2 + 4} style={{ fill: '#F2F4F7', fontSize: 11 }}>{b - a > 50 && p.name.trim().toLowerCase() !== p.type.toLowerCase() ? `${p.type}: ${p.name}` : p.name || p.type}</text></g>);
+          out.push(<g key={p.id}><rect x={a} y={top + 4} width={Math.max(2, b - a)} height={h - 8} rx={4} fill={PHASE_COLOR[p.type] ?? '#52525B'} fillOpacity={0.55} /><text x={a + 4} y={top + h / 2 + 4} style={{ fill: '#F5F5F7', fontSize: 11 }}>{b - a > 50 && p.name.trim().toLowerCase() !== p.type.toLowerCase() ? `${p.type}: ${p.name}` : p.name || p.type}</text></g>);
         }
       }
       if (l.id === 'dosis') {
@@ -85,19 +85,19 @@ export default function Timeline() {
           const full = ad.taken === ad.total;
           const unc = ad.unconfirmed > 0;
           out.push(<rect key={'a' + date} x={x(date) + px * 0.15} y={top + h - 12} width={Math.max(1.5, px * 0.7)} height={8} rx={1.5}
-            fill={full ? '#2FD08A' : 'none'} stroke={full ? 'none' : unc ? '#F5B544' : '#3A4352'} strokeDasharray={unc ? '2 1.5' : undefined} />);
+            fill={full ? '#34D399' : 'none'} stroke={full ? 'none' : unc ? '#FBBF24' : '#52525B'} strokeDasharray={unc ? '2 1.5' : undefined} />);
         }
         for (const v of proto.versions) {
           if (v.validFrom < from || v.validFrom > to) continue;
           const e = proto.entries.find((en) => en.id === v.entryId);
-          out.push(<g key={v.id}><path d={`M${x(v.validFrom) + px / 2},${top + 3} l5,8 l-10,0 z`} fill="#5CA8FF" /><title>{`${e?.name ?? ''}: ${fmtNum(v.dose, 3)} ${v.unit} ab ${fmtShort(v.validFrom)}`}</title></g>);
+          out.push(<g key={v.id}><path d={`M${x(v.validFrom) + px / 2},${top + 3} l5,8 l-10,0 z`} fill="#00E5FF" /><title>{`${e?.name ?? ''}: ${fmtNum(v.dose, 3)} ${v.unit} ab ${fmtShort(v.validFrom)}`}</title></g>);
         }
       }
       if (l.id === 'labor') {
         for (const p of d?.panels ?? []) {
           if (p.date < from || p.date > to) continue;
           const cx = x(p.date) + px / 2;
-          out.push(<g key={p.id}><circle cx={cx} cy={top + h / 2} r={6} fill={p.status === 'geplant' ? 'none' : '#C9D1DC'} stroke="#C9D1DC" strokeWidth={2} strokeDasharray={p.status === 'geplant' ? '2 2' : undefined} /><title>{p.status === 'geplant' ? 'Geplanter Bluttest' : 'Bluttest'} {fmtShort(p.date)}</title></g>);
+          out.push(<g key={p.id}><circle cx={cx} cy={top + h / 2} r={6} fill={p.status === 'geplant' ? 'none' : '#D4D4D8'} stroke="#D4D4D8" strokeWidth={2} strokeDasharray={p.status === 'geplant' ? '2 2' : undefined} /><title>{p.status === 'geplant' ? 'Geplanter Bluttest' : 'Bluttest'} {fmtShort(p.date)}</title></g>);
         }
       }
       if (l.id === 'gewicht') {
@@ -107,10 +107,10 @@ export default function Timeline() {
           const lo = Math.min(...vals) - 0.5; const hi = Math.max(...vals) + 0.5;
           const yy = (v: number) => top + h - 6 - ((v - lo) / (hi - lo)) * (h - 18);
           const path = ws.map((w, i) => `${i ? 'L' : 'M'}${(x(w.date) + px / 2).toFixed(1)},${yy(vals[i]!).toFixed(1)}`).join('');
-          out.push(<path key="wl" d={path} fill="none" stroke="#5CA8FF" strokeWidth={1.8} />);
-          ws.forEach((w, i) => out.push(<circle key={'w' + w.id} cx={x(w.date) + px / 2} cy={yy(vals[i]!)} r={2.2} fill="#5CA8FF" />));
-          out.push(<text key="wmax" x={4} y={top + 11} style={{ fontSize: 10, fill: '#8B95A5' }}>{fmtNum(hi - 0.5, 1)} {s.units.weight}</text>);
-          out.push(<text key="wmin" x={4} y={top + h - 3} style={{ fontSize: 10, fill: '#8B95A5' }}>{fmtNum(lo + 0.5, 1)}</text>);
+          out.push(<path key="wl" d={path} fill="none" stroke="#00E5FF" strokeWidth={1.8} />);
+          ws.forEach((w, i) => out.push(<circle key={'w' + w.id} cx={x(w.date) + px / 2} cy={yy(vals[i]!)} r={2.2} fill="#00E5FF" />));
+          out.push(<text key="wmax" x={4} y={top + 11} style={{ fontSize: 10, fill: '#8E8E96' }}>{fmtNum(hi - 0.5, 1)} {s.units.weight}</text>);
+          out.push(<text key="wmin" x={4} y={top + h - 3} style={{ fontSize: 10, fill: '#8E8E96' }}>{fmtNum(lo + 0.5, 1)}</text>);
         }
       }
       if (l.id === 'volumen' || l.id === 'kalorien') {
@@ -123,13 +123,13 @@ export default function Timeline() {
         const max = Math.max(1, ...byDate.values());
         for (const [date, v] of byDate) {
           const bh = Math.max(2, (v / max) * (h - 8));
-          out.push(<rect key={l.id + date} x={x(date) + px * 0.15} y={top + h - 4 - bh} width={Math.max(1.5, px * 0.7)} height={bh} rx={1.5} fill={l.id === 'volumen' ? '#5CA8FF' : '#C9D1DC'} fillOpacity={0.8}><title>{fmtShort(date)}: {fmtNum(v, 0)} {l.id === 'volumen' ? 'kg Volumen' : 'kcal'}</title></rect>);
+          out.push(<rect key={l.id + date} x={x(date) + px * 0.15} y={top + h - 4 - bh} width={Math.max(1.5, px * 0.7)} height={bh} rx={1.5} fill={l.id === 'volumen' ? '#00E5FF' : '#D4D4D8'} fillOpacity={0.8}><title>{fmtShort(date)}: {fmtNum(v, 0)} {l.id === 'volumen' ? 'kg Volumen' : 'kcal'}</title></rect>);
         }
       }
       if (l.id === 'befinden') {
         for (const c of d?.checkins ?? []) {
           if (c.date < from || c.date > to || c.mood == null) continue;
-          out.push(<circle key={c.id} cx={x(c.date) + px / 2} cy={top + h - 6 - ((c.mood - 1) / 4) * (h - 12)} r={3} fill="#2FD08A"><title>Stimmung {c.mood}</title></circle>);
+          out.push(<circle key={c.id} cx={x(c.date) + px / 2} cy={top + h - 6 - ((c.mood - 1) / 4) * (h - 12)} r={3} fill="#A78BFA"><title>Stimmung {c.mood}</title></circle>);
         }
       }
       y += h + 6;
@@ -158,16 +158,16 @@ export default function Timeline() {
           </div>
           <div className="tl-wrap grow" ref={scroller}>
             <svg width={W} height={totalH} role="img" aria-label={`Zeitachse vom ${fmtShort(from)} bis ${fmtShort(to)}`} onClick={onTap} style={{ display: 'block', cursor: 'pointer' }}>
-              {monthTicks.map((dd) => <g key={dd}><line x1={x(dd)} x2={x(dd)} y1={14} y2={totalH} stroke="#252B36" /><text x={x(dd) + 3} y={12} style={{ fontSize: 10, fill: '#8B95A5' }}>{zoom === '4w' ? fmtShort(dd) : MONTHS[parseDate(dd).getMonth()]!.slice(0, 3)}</text></g>)}
+              {monthTicks.map((dd) => <g key={dd}><line x1={x(dd)} x2={x(dd)} y1={14} y2={totalH} stroke="rgba(255,255,255,0.08)" /><text x={x(dd) + 3} y={12} style={{ fontSize: 10, fill: '#8E8E96' }}>{zoom === '4w' ? fmtShort(dd) : MONTHS[parseDate(dd).getMonth()]!.slice(0, 3)}</text></g>)}
               {content()}
-              <line x1={x(today) + px / 2} x2={x(today) + px / 2} y1={14} y2={totalH} stroke="#F2F4F7" strokeOpacity={0.6} strokeDasharray="3 3" />
-              <text x={x(today) + px / 2 + 3} y={totalH - 4} style={{ fontSize: 10, fill: '#F2F4F7' }}>heute</text>
+              <line x1={x(today) + px / 2} x2={x(today) + px / 2} y1={14} y2={totalH} stroke="#00E5FF" strokeOpacity={0.7} strokeDasharray="3 3" />
+              <text x={x(today) + px / 2 + 3} y={totalH - 4} style={{ fontSize: 10, fill: '#00E5FF' }}>heute</text>
             </svg>
           </div>
         </div>
         <div className="chart-legend">
-          <span><i style={{ background: '#2FD08A', height: 8 }} />alle Einnahmen bestätigt</span>
-          <span><i style={{ background: 'none', border: '1.5px dashed #F5B544', height: 8 }} />unbestätigt</span>
+          <span><i style={{ background: '#34D399', height: 8 }} />alle Einnahmen bestätigt</span>
+          <span><i style={{ background: 'none', border: '1.5px dashed #FBBF24', height: 8 }} />unbestätigt</span>
           <span><span className="accent">▲</span> Dosisänderung</span>
           <span>○ geplanter / ● erfasster Bluttest</span>
         </div>

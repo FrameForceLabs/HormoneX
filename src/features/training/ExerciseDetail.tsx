@@ -52,7 +52,7 @@ export default function ExerciseDetail() {
         </div>
         {pts.length > 1 ? (
           <div className="card">
-            <LineChart ariaLabel="e1RM-Verlauf" series={[{ id: 'e', points: pts, color: '#5CA8FF', dots: true, label: `e1RM (${s.units.weight})` }]} fmtX={(x) => fmtShort(localDate(new Date(x)))} fmtY={(y) => fmtNum(y, 0)} />
+            <LineChart ariaLabel="e1RM-Verlauf" series={[{ id: 'e', points: pts, color: '#00E5FF', dots: true, label: `e1RM (${s.units.weight})` }]} fmtX={(x) => fmtShort(localDate(new Date(x)))} fmtY={(y) => fmtNum(y, 0)} />
             <p className="xs muted mt1">{epleyLabel()}. Aufwärmsätze zählen nicht.</p>
           </div>
         ) : null}

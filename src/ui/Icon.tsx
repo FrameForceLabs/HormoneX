@@ -1,5 +1,11 @@
 /** Eigenes, schlankes Icon-Set (24 × 24, Linien). */
 const P: Record<string, string> = {
+  capsule: 'M10.6 3.9a4.6 4.6 0 0 1 6.5 6.5l-6.7 6.7a4.6 4.6 0 0 1-6.5-6.5zM7.3 7.3l6.4 6.4',
+  vial: 'M9 3h6M10 3v4.5L6.6 17.8A2.5 2.5 0 0 0 9 21h6a2.5 2.5 0 0 0 2.4-3.2L14 7.5V3M7.7 14h8.6',
+  arrowUp: 'M12 19V5M6 11l6-6 6 6',
+  arrowDown: 'M12 5v14M6 13l6 6 6-6',
+  rotate: 'M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4',
+  body: 'M12 6.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 9.5l5 1 5-1M12 10.5v4.5M12 15l-2.5 6M12 15l2.5 6M7 9.5l-1.5 5M17 9.5l1.5 5',
   today: 'M4 7h16M4 7v12a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V7M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2M8 2.5v3M16 2.5v3M8.5 13.5l2.3 2.3 4.7-4.6',
   training: 'M3 9.5v5M6 7.5v9M18 7.5v9M21 9.5v5M6 12h12',
   nutrition: 'M12 7.5c-1.5-2-5.5-2.2-6.6 1.3-1 3.3.8 8.6 3.6 10.5 1.2.8 2 .2 3-.3 1 .5 1.8 1.1 3 .3 2.8-1.9 4.6-7.2 3.6-10.5C17.5 5.3 13.5 5.5 12 7.5zM12 7.5c0-2 1-3.5 2.8-4.3',
@@ -61,6 +67,8 @@ const P: Record<string, string> = {
 };
 
 export type IconName = keyof typeof P;
+/** Pfade für eigene SVG-Grafiken (24 × 24) */
+export const ICON_PATHS = P;
 
 export function Icon({ name, size = 22, stroke = 1.8, className, title }: { name: IconName; size?: number; stroke?: number; className?: string; title?: string }) {
   return (

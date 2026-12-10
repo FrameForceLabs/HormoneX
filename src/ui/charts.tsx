@@ -67,38 +67,38 @@ export function LineChart({ series, band, markers = [], spans = [], height = 200
         {xt.map((v, i) => <text key={'x' + i} x={sx(v)} y={H - 6} textAnchor={i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}>{fmtX(v)}</text>)}
         {spans.map((s, i) => (
           <g key={'s' + i}>
-            <rect x={sx(Math.max(s.x0, x0))} y={T} width={Math.max(0, sx(Math.min(s.x1, x1)) - sx(Math.max(s.x0, x0)))} height={H - T - B} fill={s.color ?? 'rgba(92,168,255,0.06)'} />
+            <rect x={sx(Math.max(s.x0, x0))} y={T} width={Math.max(0, sx(Math.min(s.x1, x1)) - sx(Math.max(s.x0, x0)))} height={H - T - B} fill={s.color ?? 'rgba(0,229,255,0.05)'} />
           </g>
         ))}
         {band ? (
           <g>
-            <rect x={L} width={W - L - R} y={sy(band.high)} height={Math.max(0, sy(band.low) - sy(band.high))} fill="rgba(47,208,138,0.08)" stroke="rgba(47,208,138,0.35)" strokeDasharray="3 3" />
+            <rect x={L} width={W - L - R} y={sy(band.high)} height={Math.max(0, sy(band.low) - sy(band.high))} fill="rgba(52,211,153,0.08)" stroke="rgba(52,211,153,0.42)" strokeDasharray="3 3" />
           </g>
         ) : null}
         {markers.map((m, i) => (
           <g key={'m' + i}>
-            <line x1={sx(m.x)} x2={sx(m.x)} y1={T} y2={H - B} stroke={m.color ?? '#5CA8FF'} strokeOpacity={0.55} strokeDasharray="2 3" />
-            <text x={sx(m.x) + 3} y={T + 9} style={{ fill: m.color ?? '#5CA8FF', fontSize: 10 }}>{m.label}</text>
+            <line x1={sx(m.x)} x2={sx(m.x)} y1={T} y2={H - B} stroke={m.color ?? '#A1A1AA'} strokeOpacity={0.55} strokeDasharray="2 3" />
+            <text x={sx(m.x) + 3} y={T + 9} style={{ fill: m.color ?? '#A1A1AA', fontSize: 10 }}>{m.label}</text>
           </g>
         ))}
         {series.map((s) => {
           const pts = [...s.points].sort((a, b) => a.x - b.x);
           const d = pts.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('');
           return (
-            <g key={s.id}>
+            <g key={s.id} className="series" style={{ color: s.color }}>
               {pts.length > 1 && s.line !== false ? <path d={d} fill="none" stroke={s.color} strokeWidth={s.width ?? 2} strokeDasharray={s.dashed ? '5 4' : undefined} strokeLinejoin="round" strokeLinecap="round" /> : null}
               {(s.dots || pts.length === 1) ? pts.map((p) => <circle key={p.x} cx={sx(p.x)} cy={sy(p.y)} r={3} fill={s.color} />) : null}
             </g>
           );
         })}
-        {sel !== null ? <line x1={sx(sel)} x2={sx(sel)} y1={T} y2={H - B} stroke="#C9D1DC" strokeOpacity={0.5} /> : null}
-        {selPts.map(({ s, p }) => <circle key={'sel' + s.id} cx={sx(p!.x)} cy={sy(p!.y)} r={4.5} fill="#000" stroke={s.color} strokeWidth={2} />)}
+        {sel !== null ? <line x1={sx(sel)} x2={sx(sel)} y1={T} y2={H - B} stroke="#D4D4D8" strokeOpacity={0.45} /> : null}
+        {selPts.map(({ s, p }) => <circle key={'sel' + s.id} cx={sx(p!.x)} cy={sy(p!.y)} r={4.5} fill="#050505" stroke={s.color} strokeWidth={2} />)}
       </svg>
       <figcaption className="row between wrap small" style={{ minHeight: 22 }}>
         {sel !== null && selPts.length ? (
           <span className="silver num">{fmtX(sel)}: {selPts.map(({ s, p }) => `${s.label} ${fmtY(p!.y)}`).join(' · ')}</span>
         ) : (
-          <span className="chart-legend">{series.map((s) => <span key={s.id}><i className={s.dashed ? 'dash' : ''} style={{ background: s.color }} />{s.label}</span>)}{band ? <span><i style={{ background: 'rgba(47,208,138,.5)' }} />{band.label ?? 'Referenz'}</span> : null}</span>
+          <span className="chart-legend">{series.map((s) => <span key={s.id}><i className={s.dashed ? 'dash' : ''} style={{ background: s.color }} />{s.label}</span>)}{band ? <span><i style={{ background: 'rgba(52,211,153,.55)' }} />{band.label ?? 'Referenz'}</span> : null}</span>
         )}
         {caption}
       </figcaption>
@@ -107,7 +107,7 @@ export function LineChart({ series, band, markers = [], spans = [], height = 200
 }
 
 /** Balken (z. B. Volumen, Kalorien) */
-export function BarChart({ bars, height = 140, fmtY, fmtX, ariaLabel, color = '#5CA8FF', goal }: { bars: { x: string; y: number; label: string }[]; height?: number; fmtY: (n: number) => string; fmtX?: (x: string) => string; ariaLabel: string; color?: string; goal?: number | null }) {
+export function BarChart({ bars, height = 140, fmtY, fmtX, ariaLabel, color = '#00E5FF', goal }: { bars: { x: string; y: number; label: string }[]; height?: number; fmtY: (n: number) => string; fmtX?: (x: string) => string; ariaLabel: string; color?: string; goal?: number | null }) {
   const W = 360; const H = height; const L = 40; const R = 6; const T = 10; const B = 22;
   const max = Math.max(1, ...bars.map((b) => b.y), goal ?? 0) * 1.1;
   const bw = (W - L - R) / Math.max(1, bars.length);
@@ -117,7 +117,7 @@ export function BarChart({ bars, height = 140, fmtY, fmtX, ariaLabel, color = '#
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={ariaLabel}>
       <g className="grid">{yt.map((v) => <line key={v} x1={L} x2={W - R} y1={sy(v)} y2={sy(v)} />)}</g>
       {yt.map((v) => <text key={'t' + v} x={L - 6} y={sy(v) + 4} textAnchor="end">{fmtY(v)}</text>)}
-      {goal ? <line x1={L} x2={W - R} y1={sy(goal)} y2={sy(goal)} stroke="#F5B544" strokeDasharray="4 3" /> : null}
+      {goal ? <line x1={L} x2={W - R} y1={sy(goal)} y2={sy(goal)} stroke="#FBBF24" strokeDasharray="4 3" /> : null}
       {bars.map((b, i) => (
         <g key={b.x}>
           <rect x={L + i * bw + bw * 0.18} width={bw * 0.64} y={sy(b.y)} height={Math.max(0, H - B - sy(b.y))} rx={3} fill={color}><title>{b.label}</title></rect>
@@ -129,7 +129,7 @@ export function BarChart({ bars, height = 140, fmtY, fmtX, ariaLabel, color = '#
 }
 
 /** Mini-Verlauf */
-export function Sparkline({ values, width = 120, height = 32, color = '#5CA8FF', label }: { values: number[]; width?: number; height?: number; color?: string; label: string }) {
+export function Sparkline({ values, width = 120, height = 32, color = '#00E5FF', label }: { values: number[]; width?: number; height?: number; color?: string; label: string }) {
   if (values.length < 2) return null;
   const min = Math.min(...values); const max = Math.max(...values);
   const span = max - min || 1;

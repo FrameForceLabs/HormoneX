@@ -141,7 +141,7 @@ function BarcodeTab({ onPick, onManual }: { onPick: (p: OffProduct) => void; onM
       {scanning ? (
         <div className="camera" style={{ aspectRatio: '4 / 3' }}>
           <video ref={videoRef} playsInline muted />
-          <svg className="guides" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><rect x="60" y="110" width="280" height="80" rx="10" fill="none" stroke="#5CA8FF" strokeWidth="2" /></svg>
+          <svg className="guides" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><rect x="60" y="110" width="280" height="80" rx="10" fill="none" stroke="#00E5FF" strokeWidth="2" /></svg>
         </div>
       ) : null}
       <button className="btn" onClick={() => { setErr(null); setScanning(!scanning); }}><Icon name="barcode" /> {scanning ? 'Scan beenden' : 'Kamera-Scan starten'}</button>

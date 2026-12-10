@@ -1,11 +1,30 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon, type IconName } from './Icon';
+import { EmptyArt } from './viz';
 import type { DayStatus } from '../lib/schedule';
 import { STATUS_LABEL } from '../lib/schedule';
 
-export function Empty({ text, action }: { text: ReactNode; action?: ReactNode }) {
-  return <div className="empty"><p>{text}</p>{action}</div>;
+/** Leerer Zustand: kleine Illustration, kurzer Titel, Erklärung, eine Aktion */
+export function Empty({ text, action, art, title }: { text: ReactNode; action?: ReactNode; art?: IconName; title?: ReactNode }) {
+  return (
+    <div className="empty">
+      {art ? <EmptyArt icon={art} /> : null}
+      {title ? <div className="empty-title">{title}</div> : null}
+      <p>{text}</p>
+      {action}
+    </div>
+  );
+}
+
+/** Lade-Schimmer statt leerer Fläche */
+export function Skeleton({ lines = 0, card = 1 }: { lines?: number; card?: number }) {
+  return (
+    <div className="stack" aria-busy="true" aria-label="Wird geladen">
+      {Array.from({ length: card }, (_, i) => <div key={'c' + i} className="skel skel-card" />)}
+      {Array.from({ length: lines }, (_, i) => <div key={'l' + i} className="skel skel-line" style={{ width: `${88 - i * 14}%` }} />)}
+    </div>
+  );
 }
 
 const STATUS_ICON: Record<DayStatus, IconName> = { taken: 'check', skipped: 'skip', open: 'clock', unconfirmed: 'question' };

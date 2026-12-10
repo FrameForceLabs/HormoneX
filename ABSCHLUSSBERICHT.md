@@ -1,6 +1,84 @@
 # HormoneX – Abschlussbericht
 
-Stand: 10.12.2026 · Version 3.0.0
+Stand: 10.12.2026 · Version 4.0.0
+
+## Version 4.0.0: Neues Design
+
+### Auftrag
+
+HormoneX sollte so aussehen und sich so anfühlen, dass man es für eine native iPhone-App hält. Die Vorlage waren
+zwei Bildschirmaufnahmen der App TRT+ und ein ausführlicher Design-Prompt. Den Anfang machten das Design-System und
+die wichtigsten Seiten: Heute, Gesundheit › Körper und Protokoll.
+
+### Was gebaut wurde
+
+- **Design-System** (`src/styles/tokens.css`, `src/ui/tokens.ts`, beschrieben in `DESIGN.md`):
+  - tiefes Schwarz (#050505) mit Neon-Cyan (#00E5FF) als Akzent; jeder Eintrag hat eine feste eigene Farbe
+  - Glasflächen mit Unschärfe, feine Körnung im Hintergrund, Leuchten statt harter Rahmen
+  - Federkurven für Bewegungen; bei „Bewegung reduzieren“ läuft alles ohne Animation
+  - Schrift vom System (auf Apple-Geräten SF Pro); das Schrift-Paket Archivo entfällt
+  - `DESIGN.md` enthält auch die Bausteine, eine Tabelle der Mikro-Interaktionen und die Bezüge zu den Stellen in den Videos
+- **Bausteine** (`src/ui/viz.tsx`, `src/ui/anatomy/`): Ring, Donut, Mini-Verlauf, Spritze mit Skala, Funkenregen
+  und eine selbst gezeichnete Körperfigur (Mann und Frau, vorne und hinten).
+- **Heute:**
+  - Oben Datum, Titel und der Zähler „0 von 4“ mit Fortschrittslinie.
+  - Eine Karte „Als Nächstes“ zeigt Dosis, Spritze, Applikationsweg und die zuletzt genutzte Stelle, dazu die Knöpfe „Bestätigen“ und „Details“.
+  - Darunter liegen Schnellaktionen (Gewicht, Check-in, Einzeldosis, Blutdruck) und Kacheln: Gewicht mit Verlauf, Ernährung, Training,
+    Check-in, Schritte, nächster Bluttest und ein Streifen für die letzten 14 Tage.
+  - Sind alle Einnahmen bestätigt, erscheint ein grüner Ring „Alles erledigt“ mit kurzem Funkenregen.
+- **Gesundheit › Körper:**
+  - Gewicht groß mit Verlauf (30 T, 90 T, 1 J) und Veränderung im Zeitraum.
+  - Körperfett als Ring (fettfrei und Fett) und FFMI als eigene Karte.
+  - Figur mit leuchtenden Maßbändern für die erfassten Umfänge; Antippen öffnet Verlauf und Eintragen. Fehlende Werte erscheinen als „–“, nie als 0.
+- **Protokoll:**
+  - Die Phase ist eine große Karte mit der Tageszahl.
+  - Jeder Eintrag hat eine eigene Karte mit Dosis, Rhythmus, nächster Einnahme und letzter Stelle.
+  - Stacks liegen als gestapelte Kartendecks da.
+- **Eintrag:** Plan-Karte mit Spritze und Konzentration („nur Anzeige“). Die Änderungen sind eine Zeitleiste.
+- **Injektionsstellen:** Körperansicht vorne und hinten. Eine Stelle leuchtet umso heller, je kürzer ihre letzte Nutzung
+  zurückliegt (bis 28 Tage), mit dem Hinweis „Keine Empfehlung“. Darunter steht der Verlauf als nummerierte Liste.
+- **Überall:** große Titel, die beim Scrollen in die Kopfzeile wandern, eine schwebende Tab-Leiste mit gleitender Markierung,
+  ein neuer Startbildschirm, Hinweise mit „Rückgängig“, Blätter aus Glas, Diagramme und Zeitachse in den neuen Farben.
+- **Zwei neue, freiwillige Felder:**
+  - „Volumen (ml)“ je Plan-Version und „Konzentration“ je Eintrag, reine Dokumentation.
+  - Die Spritze zeigt nur ein Volumen, das du selbst dokumentiert hast: entweder die Einheit ml oder das Feld „Volumen“.
+  - HormoneX rechnet nichts um, auch nicht über die Konzentration.
+- **Kompatibel:** Die Datenbank braucht keine neue Version. Vorhandene Daten bleiben unverändert.
+
+### Bewusst nicht übernommen
+
+Diese Punkte des Prompts widersprechen den Regeln „Logbuch, kein Arzt“ und „nichts kopieren“:
+
+- Dosis-Rechner, +/− an der Spritze und Umrechnung über die Konzentration
+- simulierte Testosteron-Kurve; das vorhandene Rechenmodell bleibt getrennt und beschriftet
+- Labor-Score, Rotations-Empfehlung, Wissens- und Technik-Texte
+- Grafiken, Texte und Name von TRT+; „TRT+“ kommt in der App nicht vor
+- Tailwind und Framer Motion: Stattdessen gibt es eigenes CSS mit gleichwertigen Federkurven, ohne neue Pakete.
+
+### Was getestet wurde
+
+- Typprüfung (`tsc -b`) ohne Fehler, Produktions-Build ohne Warnungen.
+- Unit-Tests (Vitest): 141 Tests in 14 Dateien, davon 12 neu:
+  - Das Volumen kommt nur aus eigener Dokumentation; es wird nie umgerechnet.
+  - Nächste Einnahme und letzte Stelle; das Leuchten der Körperkarte.
+  - Eintragsfarben, Verlaufskurve ohne Überschwingen, Spritzenskala.
+  - Die neuen Felder überstehen Backup und Update; ältere Einträge ohne die Felder bleiben gültig.
+- End-to-End (Playwright, Chromium): alle 22 Tests grün auf dem endgültigen Stand.
+  - Ein Test wurde genauer: Für kurze Zeit können zwei „Rückgängig“-Knöpfe gleichzeitig sichtbar sein.
+  - Der Gerätewechsel-Test schlug in einem frühen Lauf einmal fehl. In gezielten Wiederholungen und drei vollen Läufen
+    danach trat das nicht mehr auf.
+- Kontraste nachgemessen: Text erreicht auf allen Flächen mindestens 4,5 : 1 (WCAG AA). Tippflächen sind mindestens 44 px groß.
+- Screenshots bei 390 × 844 und 1280 × 820, auch mit „Bewegung reduzieren“. Keine Konsolenfehler.
+
+### Was nicht geprüft werden konnte
+
+- In der Testumgebung gibt es kein echtes iPhone. Glas-Unschärfe, Federbewegungen und Flüssigkeit wurden nur im
+  Test-Browser (Chromium) geprüft. Kennt ein Browser die Federkurven nicht, nimmt er normale Übergänge.
+
+### Grenzen
+
+- Labor, Foto-Vergleich und Einführung haben den neuen Grundstil, aber noch keinen eigenen Umbau.
+  Eine Labor-Grafik ist möglich, ein Score bleibt ausgeschlossen.
 
 ## Version 3.0.0: Knopf „Anderes Gerät“ für iPhone und iPad
 

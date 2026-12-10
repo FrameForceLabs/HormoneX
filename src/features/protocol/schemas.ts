@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isISODate } from '../../lib/date';
-import { DOSE_UNITS, PHASE_TYPES, ROUTES, SLOTS } from '../../db/types';
+import { CONC_UNITS, DOSE_UNITS, PHASE_TYPES, ROUTES, SLOTS } from '../../db/types';
 
 const isoDate = z.string().refine(isISODate, 'Bitte ein gültiges Datum wählen.');
 export const frequencySchema = z.discriminatedUnion('type', [
@@ -16,7 +16,14 @@ export const versionSchema = z.object({
   unit: z.enum(DOSE_UNITS as [string, ...string[]]),
   frequency: frequencySchema,
   slots: z.array(z.enum(SLOTS as [string, ...string[]])).min(1, 'Bitte mindestens eine Tageszeit wählen.'),
-  route: z.enum(ROUTES as [string, ...string[]])
+  route: z.enum(ROUTES as [string, ...string[]]),
+  volumeMl: z.number().positive('Das Volumen muss größer als 0 sein.').max(50, 'Bitte das Volumen prüfen (höchstens 50 ml).').nullable().optional()
+});
+
+/** Konzentration laut Etikett (optional, nur Dokumentation) */
+export const concSchema = z.object({
+  concentration: z.number().positive('Die Konzentration muss größer als 0 sein.').max(100000, 'Bitte die Konzentration prüfen.').nullable(),
+  concUnit: z.enum(CONC_UNITS as [string, ...string[]]).nullable()
 });
 
 export const entrySchema = z.object({
