@@ -67,6 +67,8 @@ Diese Punkte des Prompts widersprechen den Regeln „Logbuch, kein Arzt“ und �
   - Ein Test wurde genauer: Für kurze Zeit können zwei „Rückgängig“-Knöpfe gleichzeitig sichtbar sein.
   - Der Gerätewechsel-Test schlug in einem frühen Lauf einmal fehl. In gezielten Wiederholungen und drei vollen Läufen
     danach trat das nicht mehr auf.
+  - Zusätzlich mit der breiteren Ersatzschrift von Linux (DejaVu Sans) wie auf GitHub. Dabei ragten auf der Hilfe-Seite
+    die langen Nummern der TelefonSeelsorge über den Rand. Jetzt rutschen sie bei Platzmangel in eine eigene Zeile.
 - Kontraste nachgemessen: Text erreicht auf allen Flächen mindestens 4,5 : 1 (WCAG AA). Tippflächen sind mindestens 44 px groß.
 - Screenshots bei 390 × 844 und 1280 × 820, auch mit „Bewegung reduzieren“. Keine Konsolenfehler.
 

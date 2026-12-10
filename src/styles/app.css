@@ -542,9 +542,11 @@ input[type='range'] { width: 100%; accent-color: var(--accent); min-height: var(
 .pin-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .pin-pad button { min-height: 68px; border-radius: 50%; aspect-ratio: 1; max-width: 80px; justify-self: center; width: 100%; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.06); font-size: 28px; font-weight: 500; cursor: pointer; transition: background var(--dur-1), transform var(--dur-2) var(--spring); box-shadow: var(--hi); }
 .pin-pad button:active { background: rgba(0, 229, 255, 0.18); transform: scale(0.94); }
-.help-call { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 12px var(--sp-4); border-radius: var(--r-md); text-decoration: none; color: var(--text); background: var(--surface-2); border: 1px solid var(--line-strong); }
+.help-call { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 64px; padding: 12px var(--sp-4); border-radius: var(--r-md); text-decoration: none; color: var(--text); background: var(--surface-2); border: 1px solid var(--line-strong); }
 .help-call.sos { background: var(--danger-soft); border-color: rgba(255, 107, 122, 0.55); }
 .help-call .mid { color: var(--text); }
+/* Reicht der Platz nicht (breite Schrift, schmales Gerät), rutscht die Nummer in eine eigene Zeile statt über den Rand. */
+.help-call > .stack { flex: 1 1 9rem; min-width: 0; }
 
 /* ---------- Tabellen ---------- */
 .tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
