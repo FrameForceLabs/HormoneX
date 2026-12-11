@@ -1,6 +1,113 @@
 # HormoneX – Abschlussbericht
 
-Stand: 11.12.2026 · Version 5.0.0
+Stand: 11.12.2026 · Version 6.0.0
+
+## Version 6.0.0: Aufgeräumtes Design in Weiß, Gesten und Einstellungen als Liste
+
+### Auftrag
+
+- Die App sollte übersichtlicher werden, minimalistisch und modern, ohne eine Funktion einzuschränken.
+- Die Stichpunkte des Auftraggebers: klare Optik mit dunklem Design und Glas; Bedienung mit dem Daumen, Gesten und
+  kleine Animationen; überall dieselben Bausteine.
+- Das Leuchten sollte bleiben.
+- Ein Entwurf des Auftraggebers für „Heute“ gab die Menge an Text und Information vor. Die anderen Hauptseiten folgen
+  derselben Menge.
+- Dazu sollte es Farbvarianten geben. Gezeigt wurden sechs (Neon, Eisblau, Indigo, Violett, Graphit, Champagner);
+  gewählt wurde Weiß, die Variante „Graphit“.
+
+### Was gebaut wurde
+
+- **Aufbau der Hauptseiten** (`src/styles/calm.css`):
+  - Jede Hauptseite hat einen großen Titel und darüber in der Kopfzeile einen kurzen Untertitel, etwa das Datum.
+    Darunter folgen eine Hauptkarte und einzeilige Zeilen. Details stehen eine Ebene tiefer und öffnen sich beim Antippen.
+  - Die Logo-Leiste über jeder Seite entfällt; das Logo steht jetzt unten im Menü.
+  - Lange Erklärtexte sind kürzer oder stecken in aufklappbaren Abschnitten, etwa „Warum über Apple Health?“.
+- **Heute** nach dem Entwurf:
+  - Oben stehen Datum, großer Titel und der Zähler „X von Y“.
+  - „Als Nächstes“ zeigt die Dosis sehr groß; die Spritze erscheint nur bei dokumentiertem Volumen.
+  - Die Einnahmen sind einzeilige Zeilen, dazu kommen „Vorschau auf morgen“, der Überblick als Zeilen und der
+    14-Tage-Streifen.
+  - Unbestätigte Einnahmen der letzten 14 Tage werden in einem ganzen Satz genannt. Nichts gilt als genommen, bevor
+    du es bestätigst.
+- **Protokoll:**
+  - Die Phase ist die Hauptkarte.
+  - Die Einträge stehen als Zeilen unter „Aktiv“, „Geplant“ und „Beendet“. Kenndaten, „Einzeldosis“ und das
+    Rechenmodell findest du auf der Seite des Eintrags.
+  - Die Wochensummen zeigen „bestätigt / geplant“.
+- **Training, Ernährung und Gesundheit** sind gleich aufgebaut: Hauptkarte, Zeilen, „Mehr anzeigen“. In „Körper“
+  kommen weitere Werte über „+ Eintragen“ dazu. Fehlende Werte erscheinen nie als 0.
+- **Injektionsstellen:**
+  - Die Übersicht zeigt zuerst die genutzten Stellen, die übrigen unter „Noch nicht genutzt“.
+  - Die Reihenfolge ist immer die feste Liste, nie nach Zeit sortiert. Das Leuchten bleibt mit „Keine Empfehlung“.
+- **Einstellungen:** Sie sind jetzt eine Liste nach Gruppen wie auf dem iPhone. Jeder Punkt zeigt seinen aktuellen Wert
+  und öffnet eine eigene Seite mit „Zurück“ (`/einstellungen/…`).
+- **Gesten** (`src/ui/gestures.tsx`), jede mit einem gleichwertigen Knopf:
+  - Auf „Heute“ eine Einnahme nach rechts wischen: genommen. Nach links: ausgelassen. Beides mit „Rückgängig“.
+  - Ein Blatt nach unten ziehen schließt es; ein kurzer Zug federt zurück.
+  - Am Seitenanfang nach unten ziehen sucht nach einer neuen App-Version.
+  - Seitlich wischen wechselt in Ernährung den Tag, in Gesundheit den Bereich, im Kalender den Monat und im
+    Protokoll die Woche.
+  - Wischen und das Ziehen am Blatt gehen mit Finger und Maus, das Ziehen am Seitenanfang nur mit dem Finger.
+    Senkrechtes Scrollen über den Zeilen bleibt möglich.
+- **Kleine Animationen:**
+  - Beim Bestätigen läuft ein Ring um den Haken, und der Zähler hüpft kurz.
+  - Das Symbol des gewählten Tabs springt auf, ebenso der Favoriten-Stern.
+  - Bei „Bewegung reduzieren“ entfällt alles.
+- **Suchfeld** mit Lupe bei Lebensmitteln, Übungen, Notizen und Laborwerten.
+- **Querformat:** Die installierte App dreht sich mit und hat dafür ein eigenes, flacheres Layout.
+- **Farbe:**
+  - Der Akzent ist jetzt Weiß („Graphit“) statt Neon-Cyan.
+  - Alle Akzentfarben kommen aus `src/styles/tokens.css`, auch in Diagrammen, der Zeitachse, der Spritze und der Figur.
+    Vorher standen viele Farben fest im Code. Eine andere Farbe ist damit eine Änderung an einer Stelle.
+  - Grün, Gelb und Rot bleiben dem Status vorbehalten.
+- **Behobene Fehler:**
+  - Notiz auf dem iPad: Das Blatt setzte 30 ms nach dem Öffnen den Fokus neu. Hattest du schon ins Textfeld getippt,
+    landete der Text nicht im Feld. Ein Test, der gelegentlich fehlschlug, hat das gezeigt.
+  - Rechner: Der Platzhalter lag über der Einheit „nmol/L“. Der Platz rechts im Feld richtet sich jetzt nach der
+    Länge der Einheit.
+- **Kompatibel:** Die Datenbank braucht keine neue Version. Vorhandene Einträge und Backups bleiben gültig.
+
+### Was getestet wurde
+
+- Typprüfung (`tsc -b`) ohne Fehler, Produktions-Build ohne Warnungen.
+- Unit-Tests (Vitest): 150 Tests in 15 Dateien, alle grün.
+- End-to-End (Playwright, Chromium): alle 29 Tests grün, davon 5 neu:
+  - Wischen auf „Heute“ mit Finger und Maus, mit „Rückgängig“.
+  - Blatt nach unten ziehen; seitlich wischen in Ernährung, Gesundheit und Kalender; am Seitenanfang nach unten ziehen.
+  - Einstellungen als Liste mit Unterseite und „Zurück“.
+  - Zusätzlich mit der Ersatzschrift von GitHub (DejaVu Sans): ebenfalls alle 29 grün. Auch der Lauf auf GitHub war grün.
+  - Der Test mit zwei Geräten lief nach der Fokus-Korrektur zehnmal hintereinander fehlerfrei.
+- Gesten-Prüfung mit Touch und Maus: 27 von 27 Prüfungen bestanden. Geprüft wurden:
+  - Wischen und ein kurzer Zug, der zurückfedert
+  - senkrechtes Scrollen über den Wischzeilen
+  - Ziehen am Blatt
+  - seitliches Wischen in vier Bereichen
+  - Ziehen am Seitenanfang
+  - keine Konsolenfehler
+- Barrierefreiheit:
+  - Alle Tippflächen sind mindestens 44 px groß, alle Knöpfe haben einen Namen, nichts scrollt seitlich.
+  - Das Prüfskript meldet bei 7 Knöpfen mit Farbverlauf zu wenig Kontrast, weil es Verläufe nicht lesen kann.
+  - Nachgerechnet: Die Schrift hat auch auf dem dunkelsten Teil des Verlaufs 10,5 : 1.
+- Kein seitliches Scrollen und keine Konsolenfehler auf allen Seiten bei 390 px (End-to-End-Test). Die sechs
+  Hauptseiten habe ich zusätzlich im Querformat, auf einem kleinen iPhone (320 px) und auf dem iPad hoch und quer
+  geprüft: alle 24 Ansichten ohne seitliches Scrollen und ohne Konsolenfehler.
+- Kontrast: Akzentschrift mindestens 10,2 : 1, Schrift auf dem Akzent 16,8 : 1 (Werte in `DESIGN.md`).
+- Screenshots der fünf Hauptseiten in allen sechs Farbvarianten und zwei Videos (Rundgang und Farbwechsel) habe ich
+  angesehen und dem Auftraggeber geschickt.
+
+### Was nicht geprüft werden konnte
+
+- In der Testumgebung gibt es kein echtes iPhone. Die Gesten wurden im Test-Browser (Chromium) mit Touch-Emulation und
+  mit der Maus geprüft. Wie sich das Ziehen auf dem iPhone anfühlt, bitte einmal selbst ausprobieren.
+- Die veröffentlichte Seite konnte ich aus der Testumgebung nicht aufrufen. Geprüft habe ich den Lauf auf GitHub:
+  Tests und Veröffentlichung.
+
+### Grenzen
+
+- Es gibt eine feste Akzentfarbe; die anderen Varianten sind in der App nicht wählbar.
+- Am Seitenanfang nach unten ziehen lädt keine Daten nach, denn sie liegen ohnehin auf dem Gerät. Es sucht nur nach
+  einer neuen Version der App.
+- Wischen zum Bestätigen gibt es nur bei den Einnahmen auf „Heute“.
 
 ## Version 5.0.0: Muskelfigur aus Bildern, Labor, Fotos und Einführung im neuen Stil
 
