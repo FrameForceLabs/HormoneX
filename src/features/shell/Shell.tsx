@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState, type CSSProperties, type ReactNode } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { lazy, Suspense, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { NavLink, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Sheet } from '../../ui/Sheet';
 import type { Settings } from '../../db/types';
@@ -37,7 +37,13 @@ export function Shell({ settings, children }: { settings: Settings; children: Re
   const [device, setDevice] = useState<DeviceStep | null>(null);
   const nav = useNavigate();
   const { pathname } = useLocation();
+  const navType = useNavigationType();
   const { tabs, menu } = useNavItems(settings);
+  // Eine neu geöffnete Seite beginnt oben; „Zurück“ und Wechsel innerhalb einer Seite lassen die Position
+  useLayoutEffect(() => {
+    if (navType === 'PUSH') window.scrollTo(0, 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
   // aktiver Tab für die gleitende Markierung (−1 = Seite aus dem Menü)
   const active = tabs.findIndex((t) => (t.to === '/' ? pathname === '/' : pathname === t.to || pathname.startsWith(t.to + '/')));
 
@@ -56,8 +62,6 @@ export function Shell({ settings, children }: { settings: Settings; children: Re
         ))}
         <div className="side-sep" />
         {menu.map((m) => <NavLink key={m.to} to={m.to}><Icon name={m.icon} />{m.label}</NavLink>)}
-        <div className="side-sep" />
-        <NavLink to="/hilfe" style={{ color: 'var(--danger)' }}><Icon name="sos" />Sofort Hilfe holen</NavLink>
       </nav>
 
       <div className="shell">{children}</div>
@@ -86,13 +90,6 @@ export function Shell({ settings, children }: { settings: Settings; children: Re
                 </button>
               </li>
             ))}
-          </ul>
-          <ul className="list mt2 menu-list">
-            <li>
-              <button className="li" onClick={() => { setMenuOpen(false); nav('/hilfe'); }}>
-                <Icon name="sos" className="danger" /><span className="li-main li-title danger">Sofort Hilfe holen</span><Icon name="chevR" size={18} className="muted" />
-              </button>
-            </li>
           </ul>
           <p className="xs muted mt2">HormoneX ist ein Logbuch und ersetzt keine ärztliche Beratung.</p>
         </Sheet>

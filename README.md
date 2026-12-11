@@ -30,7 +30,7 @@ Bei jedem Push prüft der Workflow `.github/workflows/pages.yml` alles (Typprüf
 End-to-End-Tests). Nur bei einem Push auf `main` veröffentlicht er die App danach auf GitHub Pages:
 **https://frameforcelabs.github.io/HormoneX/**
 
-Gespeicherte Stände: Branch `v1` (Version 1.0.0), Branch `v2` (Version 2.0.0), Branch `v3` (Version 3.0.0) und Branch `v4` (Version 4.0.0, neues Design).
+Gespeicherte Stände: Branch `v1` (Version 1.0.0), Branch `v2` (Version 2.0.0), Branch `v3` (Version 3.0.0), Branch `v4` (Version 4.0.0, neues Design) und Branch `v5` (Version 5.0.0, Muskelfigur aus Bildern).
 
 Einmalig nötig: unter *Settings → Pages* als Quelle „GitHub Actions“ wählen.
 
@@ -119,6 +119,7 @@ Bewegung, Kontrastwerte und die bewussten Abweichungen von der Vorlage stehen in
 | `src/db/` | Dexie-Datenbank mit versioniertem Schema, Typen, Aktionen mit Rückgängig |
 | `src/features/` | Seiten: Heute, Protokoll, Gesundheit (Körper, Befinden, Labor, Fotos), Training, Ernährung, Zeitachse, Kalender, Notizen, Rechner, Apple Health & Apps, Daten mit „Anderes Gerät“, Bericht, Einstellungen, Hilfe |
 | `src/ui/` | Bausteine: Felder, Sheets, Toasts, SVG-Charts, Icons, Ring, Verlauf, Spritze, Figur (`viz.tsx`, `anatomy/`) |
+| `public/anatomy/` | die acht Bilder der Muskelfigur für die Injektionsstellen (vom Auftraggeber selbst erstellt, unverändert als verlustfreies WebP) |
 | `src/styles/` | Design-Tokens (`tokens.css`), Bausteine (`app.css`), Screens (`screens.css`) – erklärt in [`DESIGN.md`](DESIGN.md) |
 | `e2e/` | Playwright-Tests und Testdaten |
 | `scripts/` | Erzeugung der App-Icons aus dem Logo |

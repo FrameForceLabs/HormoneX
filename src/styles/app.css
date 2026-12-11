@@ -476,14 +476,6 @@ button.notice:active, a.notice:active { transform: scale(0.985); }
 .cal-dots { display: flex; gap: 3px; flex-wrap: wrap; justify-content: center; }
 .cal-dots svg { width: 12px; height: 12px; }
 
-/* Körperkarte (Injektionsstellen) */
-.bodymap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.bodymap svg { width: 100%; height: auto; max-height: 440px; overflow: visible; }
-.site-dot { cursor: pointer; }
-.site-dot circle.hit { fill: transparent; }
-.site-dot:focus { outline: none; }
-.site-dot:focus-visible .ring { stroke: var(--accent); stroke-width: 2.5; }
-
 /* Fotos */
 .photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .photo-grid button { aspect-ratio: 3 / 4; border-radius: var(--r-sm); overflow: hidden; border: 1px solid var(--line); padding: 0; background: var(--surface-2); cursor: pointer; position: relative; }

@@ -31,16 +31,25 @@ export function Onboarding() {
   });
 
   return (
-    <div className="fullscreen">
+    <div className="fullscreen onboard">
       <div className="inner">
+        <div className="ob-progress">
+          <span className="caps">Schritt {step} von 2</span>
+          <span className="ob-bars" aria-hidden="true"><i className="on" /><i className={step === 2 ? 'on' : ''} /></span>
+        </div>
         {step === 1 ? (
           <>
-            <img src="./icons/splash-logo.jpg" alt="HormoneX – Track · Plan · Optimize" style={{ width: 200, alignSelf: 'center', borderRadius: 24 }} />
-            <div className="stack tight">
+            <div className="ob-logo"><img src="./icons/splash-logo.jpg" alt="HormoneX – Track · Plan · Optimize" /></div>
+            <div className="stack tight ob-head">
               <h1>Willkommen bei HormoneX</h1>
               <p className="silver">Dein Logbuch für Protokoll, Labor, Körper, Training und Ernährung. Alles bleibt auf diesem Gerät, ohne Konto, ohne Tracking.</p>
             </div>
-            <div className="card stack">
+            <ul className="ob-features" aria-label="Bereiche der App">
+              {([['syringe', 'Protokoll'], ['flask', 'Labor'], ['health', 'Körper'], ['training', 'Training'], ['nutrition', 'Ernährung']] as const).map(([ic, t]) => (
+                <li key={t}><Icon name={ic} size={16} />{t}</li>
+              ))}
+            </ul>
+            <div className="card stack ob-consent">
               <label className="check"><input type="checkbox" checked={adult} onChange={(e) => setAdult(e.target.checked)} /><span>Ich bin mindestens 18 Jahre alt.</span></label>
               <label className="check"><input type="checkbox" checked={understood} onChange={(e) => setUnderstood(e.target.checked)} />
                 <span>Ich habe verstanden: HormoneX ist ein Logbuch und ersetzt keine Ärztin und keinen Arzt. Die App gibt keine Empfehlungen zu Substanzen, Dosen oder Zyklen und stellt keine Diagnosen.</span></label>
@@ -53,17 +62,17 @@ export function Onboarding() {
           </>
         ) : (
           <>
-            <div className="stack tight">
+            <div className="stack tight ob-head">
               <h1>Kurz einrichten</h1>
               <p className="muted">Alles ist später in den Einstellungen änderbar. Nicht benötigte Bereiche kannst du ausblenden.</p>
             </div>
-            <div className="card">
+            <div className="card ob-modules">
               <Switch label="Protokoll" hint="Phasen, Einträge, Einnahmen, Injektionsstellen" checked={modules.protocol} onChange={(v) => setModules({ ...modules, protocol: v })} />
               <Switch label="Gesundheit" hint="Labor, Körper, Befinden, Fotos" checked={modules.health} onChange={(v) => setModules({ ...modules, health: v })} />
               <Switch label="Training" checked={modules.training} onChange={(v) => setModules({ ...modules, training: v })} />
               <Switch label="Ernährung" checked={modules.nutrition} onChange={(v) => setModules({ ...modules, nutrition: v })} />
             </div>
-            <div className="stack">
+            <div className="card stack ob-profile">
               <div className="field"><span className="label">Gewichtseinheit</span>
                 <Segmented label="Gewichtseinheit" value={weightUnit} onChange={setWeightUnit} options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]} /></div>
               <div className="field"><span className="label">Für Grundumsatz und FFMI (optional)</span>
@@ -73,7 +82,7 @@ export function Onboarding() {
                 <NumField label="Größe" unit="cm" value={height} onChange={setHeight} decimals={1} />
               </div>
             </div>
-            <div className="btn-row">
+            <div className="btn-row ob-nav">
               <button className="btn" onClick={() => setStep(1)}>Zurück</button>
               <button className="btn primary" disabled={busy || !!byError} onClick={() => void finish()}>Los geht’s</button>
             </div>

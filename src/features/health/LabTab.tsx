@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/db';
-import type { LabPanel, LabPlanItem } from '../../db/types';
+import type { LabPanel, LabPlanItem, LabValue } from '../../db/types';
 import { Empty, SectionHead } from '../../ui/common';
 import { Icon } from '../../ui/Icon';
 import { Sheet } from '../../ui/Sheet';
@@ -11,8 +11,9 @@ import { useGuard, useSettings, useToday } from '../../lib/hooks';
 import { useToast } from '../../ui/toast';
 import { uid } from '../../lib/id';
 import { fmtNum } from '../../lib/num';
-import { fmtWdShort, relDays } from '../../lib/date';
-import { MARKERS } from '../../lib/units';
+import { diffDays, fmtWdShort, relDays } from '../../lib/date';
+import { MARKERS, canConvert, convert } from '../../lib/units';
+import { Spark } from '../../ui/viz';
 import { markerKey, markerName, previousOf, valueState } from './lab';
 
 export function LabTab() {
@@ -39,12 +40,94 @@ export function LabTab() {
     return [...m.entries()].sort((a, b) => markerName(a[0], a[1].v.name).localeCompare(markerName(b[0], b[1].v.name), 'de'));
   }, [values, panelMap]);
 
+  /** Verlauf eines Markers für die Kachel: nur genaue Werte, in die Einheit des neuesten Werts umrechenbar */
+  const seriesOf = (key: string, latest: LabValue) => {
+    const pts: { x: number; y: number }[] = [];
+    for (const v of values) {
+      if (markerKey(v) !== key || v.qualifier !== '=') continue;
+      const p = panelMap.get(v.panelId);
+      if (!p || p.status !== 'erfasst') continue;
+      const y = canConvert(latest.markerId, v.unit, latest.unit) ? convert(latest.markerId, v.value, v.unit, latest.unit) : null;
+      if (y === null || !Number.isFinite(y)) continue;
+      pts.push({ x: -diffDays(p.date, today), y });
+    }
+    return pts.sort((a, b) => a.x - b.x);
+  };
+
+  const next = planned.find((p) => p.date >= today) ?? planned[0];
+  const latest = done[0];
+  const latestVals = latest ? values.filter((v) => v.panelId === latest.id) : [];
+  const states = latestVals.map(valueState);
+  const nOut = states.filter((x) => x === 'oberhalb' || x === 'unterhalb').length;
+  const nIn = states.filter((x) => x === 'innerhalb').length;
+
+  const actions = (
+    <div className="btn-row lab-actions">
+      <button className="btn primary" onClick={() => setSheet('new')}><Icon name="plus" /> Befund erfassen</button>
+      <button className="btn" onClick={() => setSheet('plan')}><Icon name="flask" /> Bluttest planen</button>
+    </div>
+  );
+
   return (
     <div className="stack loose">
-      <div className="btn-row">
-        <button className="btn primary" onClick={() => setSheet('new')}><Icon name="plus" /> Befund erfassen</button>
-        <button className="btn" onClick={() => setSheet('plan')}><Icon name="flask" /> Bluttest planen</button>
-      </div>
+      <section className="card detail-hero lab-hero" aria-label="Labor im Überblick">
+        <div className="lab-hero-top">
+          <span className="icon-tile" aria-hidden="true"><Icon name={next ? 'calendar' : 'flask'} /></span>
+          <div className="lab-hero-main">
+            <span className="caps">{next ? 'Nächster Bluttest' : latest ? 'Letzter Befund' : 'Labor'}</span>
+            {next ? (
+              <>
+                <div className="lab-hero-date">{fmtWdShort(next.date)}{next.time ? `, ${next.time} Uhr` : ''}</div>
+                <div className="small muted">{relDays(next.date, today)} · {next.plan?.length ?? 0} Marker{next.lab ? ` · ${next.lab}` : ''}</div>
+              </>
+            ) : latest ? (
+              <>
+                <div className="lab-hero-date">{fmtWdShort(latest.date)}</div>
+                <div className="small muted">{relDays(latest.date, today)} · {latestVals.length} Werte{latest.lab ? ` · ${latest.lab}` : ''}</div>
+              </>
+            ) : (
+              <>
+                <div className="lab-hero-date">Noch kein Befund</div>
+                <div className="small muted">Trage Werte exakt wie gedruckt ein, mit der Referenz deines Labors.</div>
+              </>
+            )}
+          </div>
+          {next ? <Link className="btn sm" to={`/gesundheit/labor/panel/${next.id}`} aria-label="Geplanten Bluttest öffnen">Öffnen</Link> : null}
+          {!next && latest ? <Link className="btn sm" to={`/gesundheit/labor/panel/${latest.id}`} aria-label="Letzten Befund öffnen">Öffnen</Link> : null}
+        </div>
+        {!next && latest && s.labRangeHint && (nIn || nOut) ? (
+          <div className="lab-hero-states">
+            {nIn ? <span className="badge"><Icon name="check" size={13} /> {nIn} im Laborbereich</span> : null}
+            {nOut ? <span className="badge warn"><Icon name="alert" size={13} /> {nOut} außerhalb</span> : null}
+          </div>
+        ) : null}
+        {actions}
+      </section>
+
+      {latestByMarker.length ? (
+        <section className="section" aria-labelledby="lab-marker">
+          <div className="section-head"><h2 id="lab-marker">Marker im Verlauf</h2></div>
+          <ul className="value-grid">
+            {latestByMarker.map(([k, { v, date }], i) => {
+              const prev = previousOf(v, date, values, panelMap);
+              const pts = seriesOf(k, v);
+              const st = s.labRangeHint ? valueState(v) : null;
+              const name = markerName(k, v.name);
+              return (
+                <li key={k} style={{ '--k': i } as CSSProperties}>
+                  <Link className="value-tile" to={`/gesundheit/labor/marker/${encodeURIComponent(k)}`}>
+                    <span className="li-title">{name}</span>
+                    <span className="vt-val num">{v.raw} <span className="unit">{v.unit}</span></span>
+                    <span className="vt-sub">{fmtWdShort(date)}{prev ? (prev.delta !== null ? ` · ${prev.delta >= 0 ? '+' : '−'}${fmtNum(Math.abs(prev.delta), 2)}` : prev.comparable ? '' : ' · Einheit anders') : ''}</span>
+                    {st === 'oberhalb' || st === 'unterhalb' ? <span className="badge warn vt-state"><Icon name="alert" size={12} /> {st === 'oberhalb' ? 'über Laborbereich' : 'unter Laborbereich'}</span> : null}
+                    {pts.length > 1 ? <Spark points={pts} height={26} label={`Verlauf ${name}`} className="vt-spark" /> : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       {planned.length ? (
         <section className="section">
@@ -53,7 +136,7 @@ export function LabTab() {
             {planned.map((p) => (
               <li key={p.id}>
                 <Link className="li" to={`/gesundheit/labor/panel/${p.id}`}>
-                  <Icon name="calendar" className="accent" />
+                  <span className="icon-tile sm-tile" aria-hidden="true"><Icon name="calendar" size={18} /></span>
                   <div className="li-main"><div className="li-title">{fmtWdShort(p.date)}{p.time ? `, ${p.time} Uhr` : ''}{p.lab ? ` · ${p.lab}` : ''}</div><div className="li-sub">{p.plan?.length ?? 0} Marker · {relDays(p.date, today)}</div></div>
                   <div className="li-end num">{fmtNum((p.plan ?? []).reduce((a, i) => a + (i.price ?? 0), 0), 2, 2)} €</div>
                   <Icon name="chevR" size={18} className="muted" />
@@ -74,6 +157,7 @@ export function LabTab() {
               return (
                 <li key={p.id}>
                   <Link className="li" to={`/gesundheit/labor/panel/${p.id}`}>
+                    <span className="icon-tile sm-tile" aria-hidden="true"><Icon name="flask" size={18} /></span>
                     <div className="li-main"><div className="li-title">{fmtWdShort(p.date)}{p.lab ? ` · ${p.lab}` : ''}</div>
                       <div className="li-sub">{vals.length} Werte{p.fasting === true ? ' · nüchtern' : p.fasting === false ? ' · nicht nüchtern' : ''}</div></div>
                     {out ? <span className="badge warn"><Icon name="alert" size={13} /> {out} außerhalb</span> : null}
@@ -83,28 +167,8 @@ export function LabTab() {
               );
             })}
           </ul>
-        ) : <Empty text="Noch keine Befunde. Trage Werte exakt wie gedruckt ein – mit der Referenz deines Labors." />}
+        ) : <Empty art="flask" text="Noch keine Befunde. Trage Werte exakt wie gedruckt ein – mit der Referenz deines Labors." />}
       </section>
-
-      {latestByMarker.length ? (
-        <section className="section">
-          <SectionHead title="Marker im Verlauf" />
-          <ul className="list">
-            {latestByMarker.map(([k, { v, date }]) => {
-              const prev = previousOf(v, date, values, panelMap);
-              return (
-                <li key={k}>
-                  <Link className="li" to={`/gesundheit/labor/marker/${encodeURIComponent(k)}`}>
-                    <div className="li-main"><div className="li-title">{markerName(k, v.name)}</div><div className="li-sub">{fmtWdShort(date)}{prev ? (prev.delta !== null ? ` · ${prev.delta >= 0 ? '+' : '−'}${fmtNum(Math.abs(prev.delta), 2)} zum letzten Test` : prev.comparable ? '' : ' · Einheit nicht vergleichbar') : ''}</div></div>
-                    <div className="li-end num">{v.raw} <span className="muted small">{v.unit}</span></div>
-                    <Icon name="chevR" size={18} className="muted" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ) : null}
 
       <Link className="btn ghost" to="/rechner?tab=einheiten" style={{ alignSelf: 'flex-start' }}><Icon name="calc" size={18} /> Einheitenrechner</Link>
 

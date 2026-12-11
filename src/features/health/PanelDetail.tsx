@@ -64,9 +64,10 @@ export default function PanelDetail() {
   return (
     <Page title={p.status === 'geplant' ? 'Geplanter Bluttest' : 'Befund'} back="/gesundheit/labor">
       <div className="stack loose">
-        <div className="row between top">
+        <div className="card detail-hero panel-hero">
+          <span className="icon-tile" aria-hidden="true"><Icon name={p.status === 'geplant' ? 'calendar' : 'flask'} /></span>
           <div className="grow">
-            <div className="caps">{p.status === 'geplant' ? 'Geplant' : 'Befund'}</div>
+            <div className="caps accent">{p.status === 'geplant' ? 'Geplant' : 'Befund'}</div>
             <h1>{fmtLong(p.date, true)}</h1>
             <p className="small muted mt1">{[p.time ? `${p.time} Uhr` : null, p.lab, p.fasting === true ? 'nüchtern' : p.fasting === false ? 'nicht nüchtern' : null].filter(Boolean).join(' · ') || 'ohne weitere Angaben'}</p>
           </div>
@@ -124,7 +125,10 @@ export default function PanelDetail() {
               <div className="card stack tight">
                 <div className="small silver">Phase: {phase ? `${phase.name} (${phase.type})` : 'keine'}</div>
                 {testDay.length ? testDay.map((it) => (
-                  <div key={it.key} className="row between small"><span className="ellipsis">{it.name} · {SLOT_LABEL[it.slot]}</span><span className="row" style={{ gap: 8 }}><span className="num">{fmtNum(it.amount, 3)} {it.unit}</span><StatusTag s={it.display} /></span></div>
+                  <div key={it.key} className="testday-row">
+                    <div className="testday-main"><div className="testday-name">{it.name}</div><div className="testday-sub">{SLOT_LABEL[it.slot]} · <span className="num">{fmtNum(it.amount, 3)} {it.unit}</span></div></div>
+                    <StatusTag s={it.display} />
+                  </div>
                 )) : <div className="small muted">{activeOnDay.length ? 'An diesem Tag war keine Einnahme geplant.' : 'Keine aktiven Einträge an diesem Tag.'}</div>}
               </div>
             </section>

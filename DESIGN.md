@@ -2,7 +2,7 @@
 
 Stand: Design-Überarbeitung nach v3. Ziel: eine Web-App, die sich auf dem iPhone wie eine native App anfühlt – tiefschwarz, ruhig, präzise, mit sparsamem Neon-Cyan.
 
-Die TRT+-App (zwei Bildschirmaufnahmen vom 22.11.2026) diente als **Anregung für Anmutung und Bewegung**. Aus ihr ist nichts übernommen: keine Grafiken, Texte, Symbole oder Abläufe. Figur, Spritze, Symbole und Illustrationen sind eigene SVGs. Wo TRT+ Funktionen zeigt, die der HormoneX-Bau-Prompt ausschließt, wurde bewusst anders gebaut (siehe „Bewusste Abweichungen“).
+Die TRT+-App (zwei Bildschirmaufnahmen vom 22.11.2026) diente als **Anregung für Anmutung und Bewegung**. Aus ihr ist nichts übernommen: keine Grafiken, Texte, Symbole oder Abläufe. Spritze, Symbole, Illustrationen und die Messband-Figur sind eigene SVGs. Die Muskelfigur bei den Injektionsstellen besteht aus Bildern, die der Auftraggeber selbst erstellt und bereitgestellt hat (unverändert eingebunden, siehe Abschnitt 5 „Injektionsstellen“). Wo TRT+ Funktionen zeigt, die der HormoneX-Bau-Prompt ausschließt, wurde bewusst anders gebaut (siehe „Bewusste Abweichungen“).
 
 Dateien:
 
@@ -13,7 +13,8 @@ Dateien:
 | `src/styles/app.css` | Grundlagen und Bausteine (Shell, Karten, Knöpfe, Formulare, Blätter, Hinweise …) |
 | `src/styles/screens.css` | Screens Heute, Protokoll, Eintrag, Injektionsstellen, Körper |
 | `src/ui/viz.tsx` | Ring, Donut, Verlauf (Spark), Spritze, Leer-Illustration, Partikel |
-| `src/ui/anatomy/` | eigene stilisierte Figur (Mann/Frau, vorne/hinten), Messband-Positionen |
+| `src/ui/anatomy/` | eigene stilisierte Figur (Mann/Frau, vorne/hinten), Messband-Positionen; `pictures.ts` und `BodyPictures.tsx`: Muskelfigur aus Bildern für die Injektionsstellen |
+| `public/anatomy/` | die acht Bilder der Muskelfigur (je Ansicht ganz und nah), verlustfrei als WebP |
 | `src/lib/protocolView.ts` | reine Anzeige-Logik (dokumentiertes Volumen, nächster Termin, zuletzt genutzte Stelle) |
 
 ---
@@ -172,7 +173,7 @@ Tippziele: mindestens 44 × 44 px (kleinere Knöpfe wie das Schließen-Kreuz bek
 | Verlauf erscheint | Kurve wird von links aufgedeckt, dann springt der letzte Punkt auf | 900 ms, Punkt ab 720 ms |
 | Messbänder (Körper) | Bänder zeichnen sich nacheinander um die Figur, erfasste Bänder leuchten nach | 700 ms, 60 ms Versatz |
 | Beschriftung an der Figur berühren | zugehöriges Band wird dicker und heller | 200 ms |
-| Stelle auf der Körperkarte wählen | Punkt füllt sich, ein Ring pulsiert langsam nach außen | 1,8 s |
+| Injektionsstelle wählen | Bild zoomt auf Oberkörper (scharfe Nahansicht blendet am Ende ein) oder Oberschenkel, die Stelle bekommt eine halbtransparente Scheibe, die sanft pulsiert | Zoom 460 ms, Puls 1,8 s |
 | Blatt öffnen | gleitet von unten (mobil) bzw. wächst aus 96 % (Dialog) | 480 ms / 350 ms Feder |
 | Hinweis erscheint | steigt 14 px auf und wächst aus 96 % | 350 ms, `--spring` |
 | Kartenstapel berühren | hintere Karten fächern weiter auf | 280 ms, `--spring` |
@@ -193,7 +194,7 @@ Tippziele: mindestens 44 × 44 px (kleinere Knöpfe wie das Schließen-Kreuz bek
 ### Protokoll
 - Phase als Hero-Karte mit großem „Tag X“ und Fortschritt bei festem Ende.
 - Einträge als Karten: Symbol, Name, Weg und Kategorie; Kenndaten-Kacheln (Menge je Einnahme, Rhythmus, Konzentration laut Etikett, dokumentiertes Volumen); die Halbwertszeit nur, wenn selbst eingetragen, gestrichelt als Rechenmodell gekennzeichnet und mit Quelle; nächste Einnahme, zuletzt dokumentierte Stelle, Knopf „Einzeldosis“.
-- Injektionsstellen-Vorschau (Mini-Figur vorne und hinten mit Leuchten).
+- Injektionsstellen-Vorschau (kleine Muskelfigur vorne und hinten mit Leuchten).
 - Wochensummen mit Fortschrittsbalken in der Eintragsfarbe; Einheiten werden nie addiert.
 - Stacks als Kartenstapel.
 
@@ -202,7 +203,10 @@ Tippziele: mindestens 44 × 44 px (kleinere Knöpfe wie das Schließen-Kreuz bek
 - Änderungshistorie als Zeitleiste, Rechenmodell unverändert deutlich als Modell markiert.
 
 ### Injektionsstellen
-- Eigene Figur vorne und hinten; Leuchten zeigt nur, **wie kürzlich** eine Stelle dokumentiert wurde (28 Tage). Legende: „Keine Empfehlung“.
+- Muskelfigur aus der bereitgestellten Bildvorlage, Ansichten vorne, hinten, links und rechts (Wischen dreht weiter). Die Bilder sind unverändert ausgeschnitten, samt weißem Hintergrund; je Ansicht ein Ganzkörperbild und eine Nahansicht des Oberkörpers.
+- Stelle wählen (Punkt auf der Figur oder Körperseite plus Bereich darunter): die Ansicht dreht bei Bedarf und zoomt auf den Oberkörper (die scharfe Nahansicht blendet ein) oder auf die Oberschenkel; die Stelle bekommt eine halbtransparente, sanft pulsierende Scheibe. „Ganzer Körper“ zoomt zurück.
+- In einer Einnahme übernimmt erst „Speichern“ die gewählte Stelle (mit „Rückgängig“).
+- Leuchten zeigt nur, **wie kürzlich** eine Stelle dokumentiert wurde (28 Tage). Legende: „Keine Empfehlung“. Die Körperseite ist nie aus dem Verlauf vorbelegt.
 - „Verlauf der Stellen“: die letzten acht dokumentierten Stellen als Zeitleiste, ausdrücklich „nur Rückblick, kein Plan“.
 - Übersicht aller Stellen mit „zuletzt vor X Tagen“.
 
@@ -227,7 +231,7 @@ Tippziele: mindestens 44 × 44 px (kleinere Knöpfe wie das Schließen-Kreuz bek
 | Video 1 | durchgehend | schwebende Tab-Pille mit Leuchten hinter dem aktiven Tab | schwebende Glas-Tab-Leiste mit gleitender Markierung und Neon-Linie |
 | Video 1 | durchgehend | Kürzel der Stellen unter der Kurve | Zeitleiste „Verlauf der Stellen“ (nur Rückblick) |
 | Video 2 (16:14, 32 s) | 0:00–0:03 | Blatt „Injection Rotation“: Reihenfolge-Chips, Raster der Stellen | Übersicht aller Stellen und Körperkarte; **keine** geplante Reihenfolge |
-| Video 2 | 0:05–0:13, 0:27–0:32 | Muskel-Anatomie mit markierter Stelle, Muskel-Chips | eigene stilisierte Figur mit leuchtenden, antippbaren Stellen |
+| Video 2 | 0:05–0:13, 0:27–0:32 | Muskel-Anatomie mit markierter Stelle, Muskel-Chips | Muskelfigur aus der bereitgestellten Bildvorlage; Bereich und Körperseite wählen, Zoom auf die Stelle mit Markierung |
 | Video 2 | 0:15–0:25 | Wissenstexte zu Technik, Nadeln und Volumen je Stelle | **nicht gebaut** (keine Empfehlungen) |
 
 ---
@@ -238,7 +242,7 @@ Tippziele: mindestens 44 × 44 px (kleinere Knöpfe wie das Schließen-Kreuz bek
 - **Kein simulierter Hormonspiegel.** Das vorhandene Rechenmodell (eigene Halbwertszeit, „Modellierte Restmenge, kein Blutspiegel“) bleibt das einzige Modell und ist optisch getrennt (gestrichelt).
 - **Keine Empfehlung für Injektionsstellen**, keine Rotationsreihenfolge, keine Technik- oder Volumentexte. Das Leuchten zeigt nur, wie kürzlich eine Stelle dokumentiert wurde.
 - **Kein Gesamtscore** im Labor und nirgendwo sonst; Veränderungen (Pfeile) sind farblich neutral, ohne „gut“ oder „schlecht“.
-- **Eigene Grafiken**: Figur, Spritze, Symbole und Illustrationen sind selbst gezeichnete SVGs.
+- **Eigene Grafiken**: Spritze, Symbole, Illustrationen und die Messband-Figur sind selbst gezeichnete SVGs. Die Muskelfigur der Injektionsstellen hat der Auftraggeber selbst erstellt; sie ist auf ausdrücklichen Wunsch unverändert eingebunden.
 - **CSS statt Tailwind und Framer Motion**: Federkurven über CSS `linear()`, Übergänge und Keyframes. Gleiche Wirkung, keine zusätzliche Bibliothek, schneller Start, offline.
 - **Nur dunkel**, Deutsch, mobil zuerst; ab 720 px Dialoge statt Blätter, ab 1024 px Seitenleiste.
 

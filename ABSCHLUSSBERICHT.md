@@ -1,6 +1,77 @@
 # HormoneX – Abschlussbericht
 
-Stand: 10.12.2026 · Version 4.0.0
+Stand: 11.12.2026 · Version 5.0.0
+
+## Version 5.0.0: Muskelfigur aus Bildern, Labor, Fotos und Einführung im neuen Stil
+
+### Auftrag
+
+- Labor, Fotos und Einführung sollten den Stil von Version 4 bekommen. Der Menüpunkt „Sofort Hilfe holen“ sollte weg.
+- Die Injektionsstellen sollten eine realistische Muskelfigur von allen Seiten zeigen, so wie die bereitgestellte Bildvorlage.
+  Beim Antippen einer Stelle zoomt die Ansicht, etwa auf den Oberkörper, und die Stelle ist markiert.
+- Die Bilder sollten genau so verwendet werden, wie sie bereitgestellt wurden: keine neuen Bilder, kein Freistellen.
+  Eine 3D-Figur aus einer Zwischenrunde wurde auf Wunsch wieder entfernt und nie veröffentlicht.
+
+### Was gebaut wurde
+
+- **Muskelfigur aus Bildern** (`src/ui/anatomy/pictures.ts`, `src/ui/anatomy/BodyPictures.tsx`, `public/anatomy/`):
+  - Die Bilder hat der Auftraggeber selbst erstellt. Die acht Ansichten (vorne, hinten, links und rechts, je ganz und nah)
+    sind nur ausgeschnitten und sonst Pixel für Pixel unverändert, samt weißem Hintergrund.
+  - Sie liegen als verlustfreies WebP vor (zusammen etwa 1 MB) und werden für den Offline-Betrieb vorgeladen.
+  - Oben wählst du die Ansicht. Seitliches Wischen dreht zur nächsten (vorne, links, hinten, rechts).
+  - Stelle wählen, per Punkt auf der Figur oder mit Körperseite und Stelle darunter: Die Ansicht dreht bei Bedarf und zoomt
+    auf den Oberkörper (die scharfe Nahansicht blendet am Ende ein) oder auf die Oberschenkel. Die Stelle bekommt eine
+    halbtransparente, sanft pulsierende Scheibe. „Ganzer Körper“ zoomt zurück.
+  - Das Leuchten zeigt weiter nur, wie kürzlich eine Stelle dokumentiert wurde, mit „Keine Empfehlung“.
+    Die Körperseite wird nie aus dem Verlauf vorbelegt.
+  - Die Protokoll-Seite zeigt eine kleine Vorschau (vorne und hinten) mit Leuchten.
+- **Stelle in einer Einnahme:** Antippen wählt die Stelle und zoomt. Erst „Speichern“ übernimmt sie, mit „Rückgängig“.
+  „Entfernen“ löscht eine gesetzte Stelle. Vorher schloss schon der erste Tipp das Blatt, sodass der Zoom nie zu sehen war.
+- **Seitenanfang:** Eine neu geöffnete Seite beginnt oben, „Zurück“ behält die Position. Vorher öffnete sich zum Beispiel
+  „Injektionsstellen“ halb heruntergescrollt.
+- **Labor:**
+  - Eine Überblick-Karte zeigt den nächsten geplanten Bluttest, sonst den letzten Befund.
+  - „Marker im Verlauf“ sind Kacheln mit letztem Wert, Einheit, Veränderung zum vorigen Wert (nur bei gleicher Einheit)
+    und Mini-Verlauf.
+  - „über Laborbereich“ oder „unter Laborbereich“ erscheint nur, wenn dieser Hinweis in den Einstellungen an ist, nur mit
+    dem Bereich des Labors und immer mit Symbol und Wort.
+  - Die Befund-Seite hat eine Kopfkarte. Die Einnahmen am Testtag stehen als Zeilen mit Status.
+- **Fotos:** Überblick-Karte, Hinweis zum Datenschutz, Karte „Zwei Fotos vergleichen“ und die Fotos nach Monaten im Raster.
+- **Einführung:** Fortschritt „Schritt 1 von 2“, Logo, Übersicht der Bereiche und eigene Karten für Zustimmung, Module
+  und Profil.
+- **Menü:** „Sofort Hilfe holen“ ist aus dem Menü entfernt. Die Notfallseite bleibt über die Einstellungen erreichbar,
+  vor der Einrichtung über den Hinweis in der Einführung.
+- **Kompatibel:** Die Kennungen der Stellen sind gleich geblieben. Die Datenbank braucht keine neue Version, vorhandene
+  Einträge und Backups bleiben gültig.
+
+### Was getestet wurde
+
+- Typprüfung (`tsc -b`) ohne Fehler, Produktions-Build ohne Warnungen. Die acht Bilder sind im Offline-Speicher.
+- Pixelvergleich: Die ausgeschnittenen Bilder stimmen Pixel für Pixel mit der Vorlage überein.
+- Unit-Tests (Vitest): 150 Tests in 15 Dateien, davon 9 neu:
+  - Die Bildgrößen im Code stimmen mit den Dateien überein.
+  - Jede Stelle gibt es links und rechts. Jede liegt auf dem Bild und auf der richtigen Körperseite.
+  - Die ganze Figur passt in die Bühne, auf dem Handy wie auf größeren Bildschirmen.
+  - Der Zoom vergrößert mindestens 1,3-fach, die Stelle liegt mindestens 22 px innerhalb des Rands, und kein Bild wird
+    mehr als 1,21-fach über seine Auflösung vergrößert.
+- End-to-End (Playwright, Chromium): alle 24 Tests grün, davon 2 neu:
+  - Ansichten, Wischen, Stelle wählen mit Zoom und Markierung, Körperseite wechseln, „Ganzer Körper“.
+  - Stelle in einer Einnahme: Antippen zoomt, ohne das Blatt zu schließen. Erst „Speichern“ übernimmt die Stelle,
+    auch bei Doppeltipp.
+  - Zusätzlich mit der Ersatzschrift von GitHub (DejaVu Sans).
+- Tippflächen sind mindestens 44 px groß. Einzige Ausnahme ist der Link „112“ im Fließtext der Hilfe-Seite; für Links
+  im Text gilt die Mindestgröße nicht.
+- Keine Konsolenfehler. Screenshots und ein Video bei 390 × 844 in doppelter Auflösung.
+
+### Was nicht geprüft werden konnte
+
+- In der Testumgebung gibt es kein echtes iPhone. Wischen, Zoom und Überblendung wurden nur im Test-Browser (Chromium)
+  mit Maus-Gesten geprüft.
+
+### Grenzen
+
+- Die Muskelfigur gibt es in einer Ausführung. Die Auswahl Mann/Frau gilt weiter für die Messband-Figur unter Körper.
+- Der erste Aufruf lädt etwa 1 MB mehr (die Bilder). Danach läuft alles ohne Netz.
 
 ## Version 4.0.0: Neues Design
 

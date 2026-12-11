@@ -8,10 +8,10 @@ import { updateSettings } from '../../db/settings';
 import { Icon } from '../../ui/Icon';
 import { Empty } from '../../ui/common';
 import { Sheet } from '../../ui/Sheet';
-import { Chips, DateField, TextField } from '../../ui/fields';
+import { Chips, DateField, Switch, TextField } from '../../ui/fields';
 import { useToast } from '../../ui/toast';
 import { uid } from '../../lib/id';
-import { fmtDate } from '../../lib/date';
+import { fmtDate, fmtMonthYear, fmtShort, relDays } from '../../lib/date';
 
 export const POSES: { value: Pose; label: string }[] = [
   { value: 'vorne', label: 'Vorne' }, { value: 'seite', label: 'Seite' }, { value: 'hinten', label: 'Hinten' }, { value: 'sonstige', label: 'Sonstige' }
@@ -37,33 +37,64 @@ function Thumb({ p, blur, onClick }: { p: Photo; blur: boolean; onClick: () => v
   return (
     <button className={blur ? 'blur' : ''} onClick={onClick} aria-label={`Foto ${POSES.find((x) => x.value === p.pose)?.label} vom ${fmtDate(p.date)}`}>
       {url ? <img src={url} alt="" loading="lazy" /> : null}
-      <span className="cap">{fmtDate(p.date)} · {POSES.find((x) => x.value === p.pose)?.label}</span>
+      <span className="cap">{fmtShort(p.date)} · {POSES.find((x) => x.value === p.pose)?.label}</span>
     </button>
   );
 }
 
 export function PhotosTab() {
   const s = useSettings();
+  const today = useToday();
   const photos = useLiveQuery(() => db.photos.orderBy('date').reverse().toArray(), []) ?? [];
   const [pose, setPose] = useState<Pose | 'alle'>('alle');
   const [sheet, setSheet] = useState<null | 'camera' | 'add'>(null);
   const [view, setView] = useState<Photo | null>(null);
   const list = photos.filter((p) => pose === 'alle' || p.pose === pose);
+  const groups: { ym: string; items: Photo[] }[] = [];
+  for (const p of list) {
+    const ym = p.date.slice(0, 7);
+    const g = groups[groups.length - 1];
+    if (g && g.ym === ym) g.items.push(p);
+    else groups.push({ ym, items: [p] });
+  }
+  const latest = photos[0];
+  const first = photos[photos.length - 1];
   return (
     <div className="stack loose">
-      <div className="btn-row">
-        <button className="btn primary" onClick={() => setSheet('camera')}><Icon name="camera" /> Foto aufnehmen</button>
-        <button className="btn" onClick={() => setSheet('add')}><Icon name="image" /> Aus Mediathek</button>
-      </div>
-      <div className="notice"><Icon name="lock" className="muted" /><span>Fotos bleiben nur auf diesem Gerät. Sie sind im Backup nur enthalten, wenn du das beim Export auswählst.</span></div>
-      <div className="row between wrap">
-        <Chips label="Pose" value={pose} onChange={setPose} options={[{ value: 'alle', label: 'Alle' }, ...POSES]} />
-        <button className="btn ghost sm" aria-pressed={s.blurThumbs} onClick={() => void updateSettings({ blurThumbs: !s.blurThumbs })}><Icon name="eyeOff" size={18} /> {s.blurThumbs ? 'Unscharf' : 'Scharf'}</button>
-      </div>
-      {photos.length >= 2 ? <Link className="btn" to="/gesundheit/fotos/vergleich"><Icon name="layers" /> Zwei Fotos vergleichen</Link> : null}
-      {list.length ? (
-        <div className="photo-grid">{list.map((p) => <Thumb key={p.id} p={p} blur={s.blurThumbs} onClick={() => setView(p)} />)}</div>
-      ) : <Empty text="Noch keine Fotos. Gleiches Licht, gleiche Pose und gleicher Abstand machen den Vergleich aussagekräftig – die Hilfslinien helfen dabei." />}
+      <section className="card detail-hero photo-hero" aria-label="Fotos im Überblick">
+        <div className="lab-hero-top">
+          <span className="icon-tile" aria-hidden="true"><Icon name="camera" /></span>
+          <div className="lab-hero-main">
+            <span className="caps">Fortschrittsfotos</span>
+            <div className="lab-hero-date">{photos.length === 0 ? 'Noch keine Fotos' : photos.length === 1 ? '1 Foto' : `${photos.length} Fotos`}</div>
+            <div className="small muted">{latest ? `zuletzt ${relDays(latest.date, today)}${first && first.id !== latest.id ? ` · seit ${fmtDate(first.date)}` : ''}` : 'Gleiches Licht, gleiche Pose, gleicher Abstand.'}</div>
+          </div>
+        </div>
+        <div className="btn-row lab-actions">
+          <button className="btn primary" onClick={() => setSheet('camera')}><Icon name="camera" /> Foto aufnehmen</button>
+          <button className="btn" onClick={() => setSheet('add')}><Icon name="image" /> Aus Mediathek</button>
+        </div>
+        <div className="photo-privacy">
+          <p className="xs subtle photo-lock"><Icon name="lock" size={14} /> Fotos bleiben nur auf diesem Gerät. Sie sind im Backup nur enthalten, wenn du das beim Export auswählst.</p>
+          <Switch label="Vorschau unscharf" checked={s.blurThumbs} onChange={(v) => void updateSettings({ blurThumbs: v })} />
+        </div>
+      </section>
+
+      {photos.length >= 2 ? (
+        <Link className="card compare-cta" to="/gesundheit/fotos/vergleich">
+          <span className="icon-tile sm-tile" aria-hidden="true"><Icon name="layers" size={18} /></span>
+          <span className="grow"><b>Zwei Fotos vergleichen</b><span className="xs muted">Vorher und nachher übereinander legen</span></span>
+          <Icon name="chevR" size={18} className="muted" />
+        </Link>
+      ) : null}
+
+      {photos.length ? <Chips label="Pose" value={pose} onChange={setPose} options={[{ value: 'alle', label: 'Alle' }, ...POSES]} scroll /> : null}
+      {groups.length ? groups.map((g) => (
+        <section key={g.ym} className="photo-month" aria-label={fmtMonthYear(`${g.ym}-01`)}>
+          <h3 className="caps">{fmtMonthYear(`${g.ym}-01`)} <span className="muted">· {g.items.length}</span></h3>
+          <div className="photo-grid">{g.items.map((p) => <Thumb key={p.id} p={p} blur={s.blurThumbs} onClick={() => setView(p)} />)}</div>
+        </section>
+      )) : photos.length ? <Empty art="camera" text="Keine Fotos mit dieser Pose." /> : <Empty art="camera" text="Die Hilfslinien der Kamera helfen, Pose und Abstand bei jedem Foto gleich zu halten. So wird der Vergleich aussagekräftig." />}
       {sheet === 'camera' ? <CameraSheet last={photos} onClose={() => setSheet(null)} /> : null}
       {sheet === 'add' ? <AddPhotoSheet onClose={() => setSheet(null)} /> : null}
       {view ? <PhotoView photo={view} onClose={() => setView(null)} /> : null}

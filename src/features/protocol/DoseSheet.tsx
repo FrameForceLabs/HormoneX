@@ -23,6 +23,8 @@ export function DoseSheet({ item, onClose }: { item: DayItem; onClose: () => voi
   const [mode, setMode] = useState<'main' | 'site'>('main');
   const [time, setTimeVal] = useState(item.time ?? '');
   const [amount, setAmountVal] = useState<number | null>(item.amount);
+  // Gewählte, noch nicht gespeicherte Stelle: Antippen zoomt und markiert, „Speichern“ übernimmt sie
+  const [pending, setPending] = useState<string | null>(item.site ?? null);
 
   const act = async (fn: () => Promise<unknown>, msg: string) => {
     const undo = await snapshotDose(item);
@@ -34,13 +36,16 @@ export function DoseSheet({ item, onClose }: { item: DayItem; onClose: () => voi
   const lastUse = lastUseBySite(doses);
 
   if (mode === 'site') {
+    const chosen = pending ? SITE_BY_ID.get(pending) : undefined;
     return (
       <Sheet title="Injektionsstelle" onClose={onClose} footer={<>
-        <button className="btn" onClick={() => setMode('main')}>Zurück</button>
-        {item.site ? <button className="btn" onClick={() => void run(() => setSite(item, null), 'Stelle entfernt')}>Stelle entfernen</button> : null}
+        <button className="btn" onClick={() => { setPending(item.site ?? null); setMode('main'); }}>Zurück</button>
+        {item.site ? <button className="btn" disabled={busy} onClick={() => void run(() => setSite(item, null), 'Stelle entfernt')}>Entfernen</button> : null}
+        <button className="btn primary" disabled={busy || !chosen || chosen.id === item.site}
+          onClick={() => { if (chosen) void run(() => setSite(item, chosen.id), `Stelle: ${chosen.label}`); }}>Speichern</button>
       </>}>
         <p className="small muted" style={{ marginBottom: 12 }}>Nur Dokumentation. HormoneX schlägt keine Stelle vor.</p>
-        <BodyMap lastUse={lastUse} today={today} selected={item.site} onSelect={(s) => void run(() => setSite(item, s.id), `Stelle: ${s.label}`)} />
+        <BodyMap lastUse={lastUse} today={today} selected={pending} onSelect={(s) => setPending(pending === s.id ? null : s.id)} />
       </Sheet>
     );
   }

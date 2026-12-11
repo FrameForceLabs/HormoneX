@@ -1,32 +1,48 @@
 /**
- * Injektionsstellen für die Körperkarte. Koordinaten im SVG (viewBox 0 0 200 420) der eigenen Figur,
- * x/y für die männliche, xw/yw für die weibliche Figur. Reine Dokumentation, keine Empfehlung.
+ * Injektionsstellen. Reine Dokumentation, keine Empfehlung.
+ * Wo eine Stelle auf den Bildern der Muskelfigur liegt, steht in src/ui/anatomy/pictures.ts.
  */
-export interface Site { id: string; label: string; view: 'vorne' | 'hinten'; x: number; y: number; xw: number; yw: number }
-// Ansicht von vorne: die linke Körperseite liegt rechts im Bild.
+export type SiteSide = 'l' | 'r';
+export interface SiteRegion { id: string; label: string }
+export interface Site { id: string; label: string; region: string; side: SiteSide }
+
+/** Körperbereiche für die Auswahl, von oben nach unten */
+export const SITE_REGIONS: SiteRegion[] = [
+  { id: 'delt', label: 'Schulter vorne' },
+  { id: 'rdelt', label: 'Schulter hinten' },
+  { id: 'tri', label: 'Trizeps' },
+  { id: 'brust', label: 'Brust' },
+  { id: 'lat', label: 'Latissimus' },
+  { id: 'bauch', label: 'Bauch' },
+  { id: 'vg', label: 'Hüfte seitlich' },
+  { id: 'glute', label: 'Gesäß' },
+  { id: 'rf', label: 'Oberschenkel vorne' },
+  { id: 'quad', label: 'Oberschenkel außen' }
+];
+
+const site = (region: string, side: SiteSide, label: string): Site => ({ id: `${region}-${side}`, label, region, side });
 export const SITES: Site[] = [
-  { id: 'delt-l', label: 'Schulter links (vorne)', view: 'vorne', x: 154, y: 102, xw: 147, yw: 102 },
-  { id: 'delt-r', label: 'Schulter rechts (vorne)', view: 'vorne', x: 46, y: 102, xw: 53, yw: 102 },
-  { id: 'brust-l', label: 'Brust links', view: 'vorne', x: 121, y: 113, xw: 118, yw: 111 },
-  { id: 'brust-r', label: 'Brust rechts', view: 'vorne', x: 79, y: 113, xw: 82, yw: 111 },
-  { id: 'bauch-l', label: 'Bauch links (s.c.)', view: 'vorne', x: 113, y: 170, xw: 111, yw: 172 },
-  { id: 'bauch-r', label: 'Bauch rechts (s.c.)', view: 'vorne', x: 87, y: 170, xw: 89, yw: 172 },
-  { id: 'quad-l', label: 'Oberschenkel außen links', view: 'vorne', x: 131, y: 254, xw: 132, yw: 252 },
-  { id: 'quad-r', label: 'Oberschenkel außen rechts', view: 'vorne', x: 69, y: 254, xw: 68, yw: 252 },
-  { id: 'rf-l', label: 'Oberschenkel vorne links', view: 'vorne', x: 117, y: 244, xw: 118, yw: 242 },
-  { id: 'rf-r', label: 'Oberschenkel vorne rechts', view: 'vorne', x: 83, y: 244, xw: 82, yw: 242 },
-  // Ansicht von hinten: linke Seite links im Bild
-  { id: 'rdelt-l', label: 'Schulter links (hinten)', view: 'hinten', x: 46, y: 102, xw: 53, yw: 102 },
-  { id: 'rdelt-r', label: 'Schulter rechts (hinten)', view: 'hinten', x: 154, y: 102, xw: 147, yw: 102 },
-  { id: 'tri-l', label: 'Trizeps links', view: 'hinten', x: 42, y: 146, xw: 50, yw: 146 },
-  { id: 'tri-r', label: 'Trizeps rechts', view: 'hinten', x: 158, y: 146, xw: 150, yw: 146 },
-  { id: 'lat-l', label: 'Latissimus links', view: 'hinten', x: 72, y: 146, xw: 75, yw: 146 },
-  { id: 'lat-r', label: 'Latissimus rechts', view: 'hinten', x: 128, y: 146, xw: 125, yw: 146 },
-  { id: 'vg-l', label: 'Hüfte seitlich links (ventrogluteal)', view: 'hinten', x: 69, y: 198, xw: 68, yw: 204 },
-  { id: 'vg-r', label: 'Hüfte seitlich rechts (ventrogluteal)', view: 'hinten', x: 131, y: 198, xw: 132, yw: 204 },
-  { id: 'glute-l', label: 'Gesäß links', view: 'hinten', x: 84, y: 216, xw: 83, yw: 222 },
-  { id: 'glute-r', label: 'Gesäß rechts', view: 'hinten', x: 116, y: 216, xw: 117, yw: 222 }
+  site('delt', 'l', 'Schulter links (vorne)'),
+  site('delt', 'r', 'Schulter rechts (vorne)'),
+  site('brust', 'l', 'Brust links'),
+  site('brust', 'r', 'Brust rechts'),
+  site('bauch', 'l', 'Bauch links (s.c.)'),
+  site('bauch', 'r', 'Bauch rechts (s.c.)'),
+  site('quad', 'l', 'Oberschenkel außen links'),
+  site('quad', 'r', 'Oberschenkel außen rechts'),
+  site('rf', 'l', 'Oberschenkel vorne links'),
+  site('rf', 'r', 'Oberschenkel vorne rechts'),
+  site('rdelt', 'l', 'Schulter links (hinten)'),
+  site('rdelt', 'r', 'Schulter rechts (hinten)'),
+  site('tri', 'l', 'Trizeps links'),
+  site('tri', 'r', 'Trizeps rechts'),
+  site('lat', 'l', 'Latissimus links'),
+  site('lat', 'r', 'Latissimus rechts'),
+  site('vg', 'l', 'Hüfte seitlich links (ventrogluteal)'),
+  site('vg', 'r', 'Hüfte seitlich rechts (ventrogluteal)'),
+  site('glute', 'l', 'Gesäß links'),
+  site('glute', 'r', 'Gesäß rechts')
 ];
 export const SITE_BY_ID = new Map(SITES.map((s) => [s.id, s]));
-/** Position je Figur */
-export const sitePos = (s: Site, sex: 'm' | 'w') => (sex === 'w' ? { x: s.xw, y: s.yw } : { x: s.x, y: s.y });
+/** Stelle aus Bereich und Körperseite */
+export const siteOf = (region: string, side: SiteSide): Site | undefined => SITE_BY_ID.get(`${region}-${side}`);

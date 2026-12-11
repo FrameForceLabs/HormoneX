@@ -89,13 +89,13 @@ export default function Protocol() {
             <span className="grow">
               <span className="caps">Rotation</span>
               <span className="sites-title">Injektionsstellen</span>
-              <span className="small muted">{lastSite ? <>zuletzt: {SITE_BY_ID.get(lastSite.site!)?.label ?? lastSite.site} · {relDays(lastSite.date, today)}</> : 'Körperkarte vorne und hinten, zuletzt genutzt'}</span>
+              <span className="small muted">{lastSite ? <>zuletzt: {SITE_BY_ID.get(lastSite.site!)?.label ?? lastSite.site} · {relDays(lastSite.date, today)}</> : 'Muskelfigur von allen Seiten, zuletzt genutzt'}</span>
             </span>
             <Icon name="chevR" size={18} className="muted" />
           </Link>
         ) : (
           <ul className="list">
-            <li><Link to="/protokoll/stellen" className="li"><Icon name="body" className="silver" /><div className="li-main"><div className="li-title">Injektionsstellen</div><div className="li-sub">Körperkarte vorne und hinten, zuletzt genutzt</div></div><Icon name="chevR" size={18} className="muted" /></Link></li>
+            <li><Link to="/protokoll/stellen" className="li"><Icon name="body" className="silver" /><div className="li-main"><div className="li-title">Injektionsstellen</div><div className="li-sub">Muskelfigur von allen Seiten, zuletzt genutzt</div></div><Icon name="chevR" size={18} className="muted" /></Link></li>
           </ul>
         )}
 
