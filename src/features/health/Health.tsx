@@ -6,7 +6,7 @@ import { Segmented } from '../../ui/fields';
 import { db } from '../../db/db';
 import { BODY_LABEL, MEASURE_TYPES, type BodyType, type BodyValue, type CheckIn } from '../../db/types';
 import { useSettings, useToday } from '../../lib/hooks';
-import { Empty, LinkRow, SectionHead, Skeleton } from '../../ui/common';
+import { Empty, LinkRow, PageTitle, SectionHead, Skeleton } from '../../ui/common';
 import { Icon } from '../../ui/Icon';
 import { BodyValueForm, CheckInForm, unitFor } from './forms';
 import { LabTab } from './LabTab';
@@ -28,6 +28,7 @@ import { Delta } from '../today/Today';
 import type { Sex } from '../../ui/anatomy/paths';
 import { ERECTION, ER_WORDS, SCALES, SIDE_EFFECTS, SIDE_WORDS } from '../../data/scales';
 import { Sheet } from '../../ui/Sheet';
+import { useHSwipe } from '../../ui/gestures';
 
 type Tab = 'koerper' | 'befinden' | 'labor' | 'fotos';
 
@@ -41,12 +42,17 @@ export default function Health() {
     ...(s.modules.photos ? [{ value: 'fotos' as Tab, label: 'Fotos' }] : [])
   ];
   const t = (tabs.some((x) => x.value === tab) ? tab : 'koerper') as Tab;
+  const ti = tabs.findIndex((x) => x.value === t);
+  // seitlich wischen wechselt den Bereich (wie die Tabs oben)
+  const pager = useHSwipe<HTMLDivElement>((dir) => { const n = tabs[ti + dir]; if (n) nav(`/gesundheit/${n.value}`, { replace: true }); }, { canPrev: ti > 0, canNext: ti < tabs.length - 1 });
   return (
     <Page title="Gesundheit">
       <div className="stack loose">
-        <h1>Gesundheit</h1>
+        <PageTitle large>Gesundheit</PageTitle>
         <Segmented label="Bereich" value={t} onChange={(v) => nav(`/gesundheit/${v}`, { replace: true })} options={tabs} />
-        {t === 'koerper' ? <BodyTab /> : t === 'befinden' ? <MoodTab /> : t === 'labor' ? <LabTab /> : <PhotosTab />}
+        <div ref={pager.ref} className="hswipe health-pager" {...pager.swipe}>
+          {t === 'koerper' ? <BodyTab /> : t === 'befinden' ? <MoodTab /> : t === 'labor' ? <LabTab /> : <PhotosTab />}
+        </div>
       </div>
     </Page>
   );
@@ -82,7 +88,6 @@ function BodyTab() {
   const weights = byType.get('weight') ?? [];
   const lastW = weights[weights.length - 1];
   const wPoints = weights.map((w) => ({ date: w.date, value: w.value }));
-  const avg7 = lastW ? rollingMean(wPoints, today, 7, diffDays) : null;
   const lastBf = (byType.get('bodyfat') ?? []).slice(-1)[0];
   const bfWeight = lastBf ? [...weights].reverse().find((w) => Math.abs(diffDays(w.date, lastBf.date)) <= 7) ?? lastW : null;
   const ff = lastBf && bfWeight && s.profile.heightCm ? ffmi(bfWeight.value, s.profile.heightCm, lastBf.value) : null;
@@ -95,17 +100,17 @@ function BodyTab() {
     const showTag = isWriteType(sel) && s.health.setup[sel];
     const series = sel === 'bp'
       ? [{ id: 'sys', points: recent.map((v) => ({ x: toDateTime(v.date, v.time ?? '12:00').getTime(), y: v.value })), color: C.accent, label: 'oben', dots: true },
-         { id: 'dia', points: recent.map((v) => ({ x: toDateTime(v.date, v.time ?? '12:00').getTime(), y: v.value2 ?? 0 })), color: C.violet, label: 'unten', dots: true }]
+         { id: 'dia', points: recent.map((v) => ({ x: toDateTime(v.date, v.time ?? '12:00').getTime(), y: v.value2 ?? 0 })), color: C.accentAlt, label: 'unten', dots: true }]
       : [{ id: 'v', points: recent.map((v) => ({ x: toDateTime(v.date, v.time ?? '12:00').getTime(), y: disp(sel, v.value) })), color: C.accent, label: BODY_LABEL[sel], dots: true, line: sel !== 'weight' }];
     if (sel === 'weight' && recent.length > 1) {
       const days = [...new Set(recent.map((v) => v.date))];
-      series.push({ id: 'avg', points: days.map((d) => ({ x: toDateTime(d).getTime(), y: disp('weight', rollingMean(wPoints, d, 7, diffDays) ?? 0) })), color: C.violet, label: '7-Tage-Mittel', dots: false, line: true });
+      series.push({ id: 'avg', points: days.map((d) => ({ x: toDateTime(d).getTime(), y: disp('weight', rollingMean(wPoints, d, 7, diffDays) ?? 0) })), color: C.accentAlt, label: '7-Tage-Mittel', dots: false, line: true });
     }
     return (
       <div className="stack loose">
         <div className="row between">
           <button className="btn ghost" onClick={() => setSp({}, { replace: true })}><Icon name="chevL" size={18} /> Körper</button>
-          <button className="btn primary" onClick={() => setAdd(sel)}><Icon name="plus" /> Eintragen</button>
+          <button className="btn tinted" onClick={() => setAdd(sel)}><Icon name="plus" size={20} /> Eintragen</button>
         </div>
         <h2>{BODY_LABEL[sel]} <span className="muted small">({unit})</span></h2>
         {list.length ? (() => {
@@ -161,6 +166,9 @@ function BodyTab() {
   const lastBy = new Map<BodyType, BodyValue>();
   for (const [t, arr] of byType) { const l = arr[arr.length - 1]; if (l) lastBy.set(t, l); }
   const bf = lastBf?.value ?? null;
+  // Gewicht und Körperfett haben eigene Karten; alle anderen erfassten Werte als Kacheln. Neue Werte über „Eintragen“.
+  const valueTypes = ORDER.filter((t) => t !== 'weight' && t !== 'bodyfat');
+  const recorded = valueTypes.filter((t) => (byType.get(t) ?? []).length > 0);
 
   return (
     <div className="stack loose body-tab">
@@ -174,55 +182,50 @@ function BodyTab() {
             <div className="wh-row">
               <div className="wh-val"><span className="big num">{fmtNum(kgToDisplay(lastW.value, s), 1)}</span><span className="mid muted"> {s.units.weight}</span></div>
               <div className="wh-meta">
-                {wRange.length > 1 ? <span className="row" style={{ gap: 6 }}><Delta v={kgToDisplay(wRange[wRange.length - 1]!.value - wRange[0]!.value, s)} unit={s.units.weight} /><span className="xs muted">in {range === '365' ? '1 Jahr' : `${range} Tagen`}</span></span> : null}
-                <span className="xs muted">{relDays(lastW.date, today)}{avg7 !== null ? ` · Ø 7 Tage ${fmtNum(kgToDisplay(avg7, s), 1)} ${s.units.weight}` : ''}</span>
+                {wRange.length > 1 ? <Delta v={kgToDisplay(wRange[wRange.length - 1]!.value - wRange[0]!.value, s)} unit={s.units.weight} /> : null}
+                <span className="xs muted">{relDays(lastW.date, today)}</span>
               </div>
             </div>
             {wPts.length > 1 ? <Spark points={wPts} height={86} label={`Gewicht, ${range === '365' ? 'letztes Jahr' : `letzte ${range} Tage`}`} className="wh-spark" /> : <p className="small muted">Für einen Verlauf braucht es mindestens zwei Werte in diesem Zeitraum.</p>}
-            <div className="row between">
-              <span className="xs subtle num">{fmtShort(from)} – heute</span>
-              <button className="btn ghost sm" onClick={() => setSp({ typ: 'weight' })}>Verlauf und Liste <Icon name="chevR" size={16} /></button>
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              <button className="btn ghost sm" onClick={() => setSp({ typ: 'weight' })}>Verlauf <Icon name="chevR" size={16} /></button>
             </div>
           </>
         ) : (
           <div className="inline-empty">
             <p className="silver">Noch kein Gewicht eingetragen.</p>
-            <button className="btn primary sm" onClick={() => setAdd('weight')}><Icon name="plus" size={16} /> Gewicht</button>
+            <button className="btn tinted sm" onClick={() => setAdd('weight')}><Icon name="plus" size={16} /> Gewicht</button>
           </div>
         )}
       </section>
 
       <div className="duo">
-        <div className="card comp-card">
-          <span className="caps">Körperfett</span>
-          {bf !== null && lastBf ? (
-            <>
-              <Donut size={104} stroke={9} label={`Körperfett ${fmtNum(bf, 1)} Prozent, fettfrei ${fmtNum(100 - bf, 1)} Prozent`}
-                parts={[{ value: 100 - bf, color: C.accent }, { value: bf, color: C.violet }]}>
-                <span className="ring-num num">{fmtNum(bf, 1)}<small>%</small></span>
-              </Donut>
-              <div className="legend-mini">
-                <span><i style={{ background: C.accent }} />fettfrei{ff ? ` ${fmtNum(kgToDisplay(ff.leanKg, s), 1)} ${s.units.weight}` : ''}</span>
-                <span><i style={{ background: C.violet }} />Fett{ff && bfWeight ? ` ${fmtNum(kgToDisplay(bfWeight.value - ff.leanKg, s), 1)} ${s.units.weight}` : ''}</span>
-              </div>
-              <span className="xs subtle">{lastBf.method ?? 'Methode unbekannt'} · {fmtShort(lastBf.date)}</span>
-            </>
-          ) : (
+        {bf !== null && lastBf ? (
+          <button className="card comp-card" onClick={() => setSp({ typ: 'bodyfat' })} aria-label={`Körperfett ${fmtNum(bf, 1)} Prozent, ${lastBf.method ?? 'Methode unbekannt'}, ${fmtShort(lastBf.date)}. Verlauf öffnen`}>
+            <span className="caps">Körperfett</span>
+            <Donut size={104} stroke={9} label={`Körperfett ${fmtNum(bf, 1)} Prozent, fettfrei ${fmtNum(100 - bf, 1)} Prozent`}
+              parts={[{ value: 100 - bf, color: C.accent }, { value: bf, color: C.accentAlt }]}>
+              <span className="ring-num num">{fmtNum(bf, 1)}<small>%</small></span>
+            </Donut>
+            <span className="xs subtle">{lastBf.method ?? 'Methode unbekannt'} · {fmtShort(lastBf.date)}</span>
+          </button>
+        ) : (
+          <div className="card comp-card">
+            <span className="caps">Körperfett</span>
             <div className="inline-empty col">
               <p className="small muted">Noch kein Körperfett erfasst.</p>
               <button className="btn sm" onClick={() => setAdd('bodyfat')}>Eintragen</button>
             </div>
-          )}
-        </div>
+          </div>
+        )}
         <div className="card ffmi-card">
           <span className="caps">FFMI</span>
           {ff ? (
             <>
               <span className="big num">{fmtNum(ff.ffmi, 1)}</span>
-              <span className="small muted">normalisiert auf 1,80{'\u00A0'}m: <b className="silver num">{fmtNum(ff.normalized, 1)}</b></span>
-              <span className="xs subtle">FFMI = fettfreie Masse ÷ Größe². Aus Körperfett {fmtNum(lastBf!.value, 1)}{'\u00A0'}% vom {fmtShort(lastBf!.date)}</span>
+              <span className="small muted">normalisiert <b className="silver num">{fmtNum(ff.normalized, 1)}</b></span>
             </>
-          ) : <p className="small muted">{!s.profile.heightCm ? <>Größe in den <Link to="/einstellungen">Einstellungen</Link> eintragen, dann Gewicht und Körperfett erfassen.</> : 'Braucht Gewicht und Körperfett.'}</p>}
+          ) : <p className="small muted">{!s.profile.heightCm ? <>Größe in den <Link to="/einstellungen/profil">Einstellungen</Link> eintragen, dann Gewicht und Körperfett erfassen.</> : 'Braucht Gewicht und Körperfett.'}</p>}
         </div>
       </div>
 
@@ -232,32 +235,32 @@ function BodyTab() {
           <Segmented label="Figur" value={fig} onChange={setFig} options={[{ value: 'm', label: 'Mann' }, { value: 'w', label: 'Frau' }]} />
         </div>
         <BodyFigure sex={fig} last={lastBy} today={today} s={s} onOpen={(t) => setSp({ typ: t })} />
-        <p className="xs subtle">Leuchtendes Band = erfasst. Antippen öffnet Verlauf und Eintragen. Die Figur dient nur der Orientierung.</p>
       </section>
 
       <section className="section">
         <SectionHead title="Werte" action={<button className="btn ghost sm" onClick={() => setPick(true)}><Icon name="plus" size={18} /> Eintragen</button>} />
-        <ul className="value-grid">
-          {ORDER.filter((t) => t !== 'weight').map((t, i) => {
-            const arr = byType.get(t) ?? [];
-            const l = arr[arr.length - 1];
-            const pts = t === 'bp' ? [] : arr.filter((v) => v.date >= addDays(today, -89)).map((v) => ({ x: toDateTime(v.date, v.time ?? '12:00').getTime(), y: disp(t, v.value) }));
-            return (
-              <li key={t} style={{ '--k': i } as CSSProperties}>
-                <button className={'value-tile' + (l ? '' : ' empty-tile')} onClick={() => setSp({ typ: t })}>
-                  <span className="li-title">{BODY_LABEL[t]}</span>
-                  {l ? <span className="vt-val num">{fmtVal(t, l)} <span className="unit">{unitFor(t, s.units)}</span></span> : <span className="vt-none">noch nicht erfasst</span>}
-                  <span className="vt-sub">{l ? relDays(l.date, today) + (l.method ? ` · ${l.method}` : '') : 'antippen zum Eintragen'}</span>
-                  {pts.length > 1 ? <Spark points={pts} height={26} label={`Verlauf ${BODY_LABEL[t]}`} className="vt-spark" /> : null}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        {recorded.length ? (
+          <ul className="value-grid">
+            {recorded.map((t, i) => {
+              const arr = byType.get(t) ?? [];
+              const l = arr[arr.length - 1]!;
+              const pts = t === 'bp' ? [] : arr.filter((v) => v.date >= addDays(today, -89)).map((v) => ({ x: toDateTime(v.date, v.time ?? '12:00').getTime(), y: disp(t, v.value) }));
+              return (
+                <li key={t} style={{ '--k': i } as CSSProperties}>
+                  <button className="value-tile" onClick={() => setSp({ typ: t })}>
+                    <span className="li-title">{BODY_LABEL[t]}</span>
+                    <span className="vt-val num">{fmtVal(t, l)} <span className="unit">{unitFor(t, s.units)}</span></span>
+                    {pts.length > 1 ? <Spark points={pts} height={26} label={`Verlauf ${BODY_LABEL[t]}`} className="vt-spark" /> : null}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
       </section>
 
       <ul className="list">
-        <li><LinkRow to="/verbindungen" icon="link" title="Apple Health & Apps" sub="Gewicht, Blutdruck und Blutzucker an Apple Health senden, Werte aus Apple Health holen" /></li>
+        <li><LinkRow to="/verbindungen" icon="link" title="Apple Health & Apps" /></li>
       </ul>
       {isAppleMobile() ? <ExtLink href={HEALTH_APP_URL} className="btn"><Icon name="health" size={18} /> Apple Health öffnen</ExtLink> : null}
 
@@ -292,7 +295,7 @@ function MoodTab() {
 
   return (
     <div className="stack loose">
-      <button className="btn primary" onClick={() => setForm('new')}><Icon name="plus" /> Check-in</button>
+      <button className="btn tinted" onClick={() => setForm('new')}><Icon name="plus" size={20} /> Check-in</button>
       <section className="section">
         <SectionHead title="Verlauf (60 Tage)" />
         <div className="chips scroll">{options.map((o) => <button key={o.value} className="chip" aria-pressed={o.value === opt.value} onClick={() => setKey(o.value)}>{o.label}</button>)}</div>
@@ -301,7 +304,7 @@ function MoodTab() {
             <LineChart ariaLabel={`Verlauf ${opt.label}`} height={170} series={[{ id: 'c', points: pts, color: C.accent, label: opt.label, dots: true, line: false }]}
               yMin={opt.start - 0.3} yMax={opt.start + opt.words.length - 1 + 0.3} xMin={toDateTime(from).getTime()} xMax={toDateTime(today).getTime()}
               fmtX={(x) => fmtShort(localDate(new Date(x)))} fmtY={(y) => (Number.isInteger(y) ? String(y) : '')} />
-            <p className="xs muted mt1">Nur erfasste Tage erscheinen als Punkt; fehlende Tage sind Lücken, nicht 0. {opt.start}= {opt.words[0]}, {opt.start + opt.words.length - 1} = {opt.words[opt.words.length - 1]}.</p>
+            <p className="xs muted mt1">{opt.start} = {opt.words[0]} · {opt.start + opt.words.length - 1} = {opt.words[opt.words.length - 1]}</p>
           </div>
         ) : <p className="small muted">Für „{opt.label}“ gibt es in den letzten 60 Tagen keine Werte.</p>}
       </section>
@@ -313,8 +316,7 @@ function MoodTab() {
               <li key={c.id}><button className="li" onClick={() => setForm(c)}><div className="li-main"><div className="li-title">{fmtWdShort(c.date)}{c.time ? ` · ${c.time}` : ''}</div><div className="li-sub">{summary(c)}</div></div><Icon name="chevR" size={18} className="muted" /></button></li>
             ))}
           </ul>
-        ) : <Empty text="Noch keine Check-ins. Jede Stufe hat eine feste Beschreibung, damit Einträge über Wochen vergleichbar bleiben." />}
-        <p className="xs muted">Nebenwirkungen und Erektions-Check-ins lassen sich in den Einstellungen zuschalten.</p>
+        ) : <Empty text="Noch keine Check-ins." />}
       </section>
       {form ? <CheckInForm existing={form === 'new' ? undefined : form} onClose={() => setForm(null)} /> : null}
     </div>

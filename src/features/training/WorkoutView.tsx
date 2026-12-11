@@ -177,7 +177,7 @@ function ExerciseBlock({ w, ex, exId, sets, last, restSec }: { w: Workout; ex?: 
   return (
     <section className="card stack tight" aria-label={ex?.name ?? 'Übung'}>
       <div className="row between">
-        <Link to={`/training/uebung/${exId}`} className="grow" style={{ color: 'inherit', textDecoration: 'none' }}>
+        <Link to={`/training/uebung/${exId}`} className="grow ex-link" style={{ color: 'inherit', textDecoration: 'none' }}>
           <h3 className="ellipsis">{ex?.name ?? 'Unbekannte Übung'}</h3>
           <div className="xs muted ellipsis">{last.length ? `Letztes Mal: ${lastWork.map((x) => `${fmtNum(kgToDisplay(x.weight ?? 0, s), 1)}×${x.reps}`).join(', ')} ${s.units.weight}` : 'Noch keine frühere Leistung'}</div>
         </Link>

@@ -108,6 +108,7 @@ export function App() {
                 <Route path="/daten" element={<DataPage />} />
                 <Route path="/bericht" element={<Report />} />
                 <Route path="/einstellungen" element={<SettingsPage />} />
+                <Route path="/einstellungen/:bereich" element={<SettingsPage />} />
                 <Route path="/verbindungen" element={<Connections />} />
                 <Route path="/hilfe" element={<Help />} />
                 <Route path="*" element={<Navigate to="/" replace />} />

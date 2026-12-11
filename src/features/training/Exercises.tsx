@@ -5,6 +5,7 @@ import { MUSCLES, type Muscle } from '../../db/types';
 import { LinkRow, PageTitle } from '../../ui/common';
 import { Icon } from '../../ui/Icon';
 import { ExerciseForm } from './ExercisePicker';
+import { SearchField } from '../../ui/fields';
 
 export default function Exercises() {
   const { list } = useExercises();
@@ -16,7 +17,7 @@ export default function Exercises() {
     <Page title="Übungen" back="/training">
       <div className="stack">
         <PageTitle sub={`${list.length} Übungen`} action={<button className="btn" onClick={() => setCreate(true)}><Icon name="plus" /> Eigene</button>}>Übungen und Rekorde</PageTitle>
-        <input className="input" placeholder="Suchen" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Übung suchen" />
+        <SearchField placeholder="Suchen" value={q} onChange={setQ} ariaLabel="Übung suchen" />
         <div className="chips scroll">
           <button className="chip" aria-pressed={!m} onClick={() => setM('')}>Alle</button>
           {MUSCLES.map((x) => <button key={x} className="chip" aria-pressed={m === x} onClick={() => setM(x)}>{x}</button>)}

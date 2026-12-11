@@ -20,7 +20,7 @@ export default defineConfig({
         start_url: './',
         scope: './',
         display: 'standalone',
-        orientation: 'portrait',
+        orientation: 'any',
         background_color: '#050505',
         theme_color: '#050505',
         categories: ['health', 'fitness'],

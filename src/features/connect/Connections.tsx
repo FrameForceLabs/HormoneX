@@ -36,8 +36,12 @@ export default function Connections() {
     <Page title="Apple Health & Apps">
       <div className="stack loose">
         <h1>Apple Health & Apps</h1>
-        <p className="silver">Apple erlaubt Websites keinen direkten Zugriff auf Apple Health – auch nicht nach einer Anmeldung mit Apple-ID, YAZIO- oder Lyfta-Konto. HormoneX nutzt Apple Health deshalb als Drehscheibe: YAZIO, Lyfta und StepsApp tragen ihre Daten dort ein, und Kurzbefehle auf deinem iPhone bringen sie zu HormoneX und zurück.</p>
-        <div className="notice info"><Icon name="lock" className="accent" /><span>Alles bleibt auf deinem Gerät. HormoneX hat kein Konto und schickt nichts an einen Server; die Kurzbefehle laufen auf deinem iPhone.</span></div>
+        <p className="silver">YAZIO, Lyfta und StepsApp tragen ihre Daten in Apple Health ein. Kurzbefehle auf deinem iPhone bringen sie zu HormoneX und zurück.</p>
+        <details className="more">
+          <summary>Warum über Apple Health?</summary>
+          <p className="small muted">Apple erlaubt Websites keinen direkten Zugriff auf Apple Health – auch nicht nach einer Anmeldung mit Apple-ID, YAZIO- oder Lyfta-Konto. Apple Health dient deshalb als Drehscheibe.</p>
+        </details>
+        <div className="notice info"><Icon name="lock" className="accent" /><span>Alles bleibt auf deinem Gerät. Kein Konto, kein Server; die Kurzbefehle laufen auf deinem iPhone.</span></div>
         {!ios ? <div className="notice warn"><Icon name="info" className="warn" /><span>Dieses Gerät ist kein iPhone oder iPad. Kurzbefehle und Apple Health gibt es nur dort. Eine Health-Export-Datei kannst du aber auch hier einlesen.</span></div> : null}
 
         <AppsSection />
@@ -46,14 +50,14 @@ export default function Connections() {
         <SetupSection />
         <ImportedDataSection />
 
-        <section className="section" aria-labelledby="hk-native">
-          <SectionHead title={<span id="hk-native">Ginge es auch automatisch?</span>} />
+        <details className="more">
+          <summary>Ginge es auch automatisch?</summary>
           <div className="card stack tight">
             <p className="small silver">Ja, mit einer echten iPhone-App: Sie könnte Apple Health direkt lesen und schreiben, ohne Kurzbefehle und im Hintergrund. Dafür bräuchte HormoneX einen nativen Rahmen (z. B. Capacitor mit HealthKit), einen Mac mit Xcode, ein kostenpflichtiges Apple-Entwicklerkonto und die Prüfung durch Apple.</p>
             <p className="small silver">HormoneX ist dafür vorbereitet: Senden, Lesen und Abgleich mit Apple Health sind an einer Stelle gebündelt und können später durch HealthKit ersetzt werden. Deine Daten und die Duplikat-Erkennung bleiben dabei gleich.</p>
             <p className="xs muted">Zu Konten: YAZIO bietet keine öffentliche Schnittstelle. Lyfta bietet einen persönlichen API-Schlüssel; ob ein Browser ihn direkt nutzen darf, ließ sich nicht prüfen. Über Apple Health klappt es ohne Konto und ohne Schlüssel.</p>
           </div>
-        </section>
+        </details>
         {s.health.lastImportAt ? <p className="xs muted">Zuletzt aus Apple Health übernommen: {new Date(s.health.lastImportAt).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })} ({s.health.lastImportVia === 'export' ? 'Health-Export' : 'Kurzbefehl'}).</p> : null}
       </div>
     </Page>

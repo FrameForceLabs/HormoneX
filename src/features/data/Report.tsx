@@ -39,7 +39,7 @@ export default function Report() {
       <div className="stack loose">
         <div className="stack no-print">
           <h1>Bericht</h1>
-          <p className="small muted">Für Arzttermin oder Coach. Über „Drucken“ kannst du ihn auch als PDF sichern (iPhone: Teilen → Drucken → mit zwei Fingern aufziehen).</p>
+          <p className="small muted">Für Arzttermin oder Coach – drucken oder als PDF sichern.</p>
           <SelectField label="Zeitraum" value={range} onChange={setRange} options={[{ value: '28', label: 'Letzte 4 Wochen' }, { value: '90', label: 'Letzte 3 Monate' }, { value: '180', label: 'Letzte 6 Monate' }, { value: '365', label: 'Letzte 12 Monate' }, { value: 'eigen', label: 'Eigener Zeitraum' }]} />
           {range === 'eigen' ? (
             <div className="form-row">

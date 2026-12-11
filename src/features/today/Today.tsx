@@ -7,14 +7,14 @@ import { Empty, Skeleton, StatusTag } from '../../ui/common';
 import { useSettings, useToday, useGuard } from '../../lib/hooks';
 import { useProtocol } from '../protocol/data';
 import { adherence, buildDay, buildRange, groupVersions, type DayItem } from '../../lib/schedule';
-import { addDays, diffDays, fmtLong, fmtShort, fmtWdShort, relDays, ISO_WD_SHORT, isoWeekday, toDateTime } from '../../lib/date';
+import { addDays, diffDays, fmtLong, fmtShort, fmtWdShort, relDays, ISO_WD_SHORT, isoWeekday } from '../../lib/date';
 import { fmtNum, fmtSigned } from '../../lib/num';
 import { SLOTS, SLOT_LABEL, ROUTE_SHORT, isInjection, type Route } from '../../db/types';
 import { setStatus, snapshotDose } from '../../db/actions';
 import { useToast } from '../../ui/toast';
 import { DoseSheet } from '../protocol/DoseSheet';
 import { db } from '../../db/db';
-import { fmtKg, kgToDisplay } from '../../lib/display';
+import { fmtKg } from '../../lib/display';
 import { BodyValueForm, CheckInForm } from '../health/forms';
 import { ExtraDoseForm } from '../protocol/forms';
 import { goalFor, sumMacros } from '../../lib/nutrition';
@@ -24,7 +24,8 @@ import { SITE_BY_ID } from '../../data/sites';
 import { startWorkout } from '../training/start';
 import { docVolume, lastSiteFor, nextDue } from '../../lib/protocolView';
 import { entryHue } from '../../ui/tokens';
-import { Burst, Ring, Spark, Syringe } from '../../ui/viz';
+import { Burst, Ring, Syringe } from '../../ui/viz';
+import { SwipeRow, useChangeTick } from '../../ui/gestures';
 
 /** Symbol je Anwendungsweg */
 export const ROUTE_ICON: Record<Route, IconName> = { im: 'syringe', sc: 'syringe', oral: 'capsule', transdermal: 'drop', nasal: 'drop', sonstige: 'vial' };
@@ -46,6 +47,8 @@ export function Today() {
     return [...range.values()].flat().filter((i) => i.display === 'unconfirmed');
   }, [today, data]);
   const ad = adherence(items);
+  // Zähler hüpft kurz, wenn sich die Zahl der genommenen ändert
+  const pillTick = useChangeTick(ad.taken);
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [doseItem, setDoseItem] = useState<DayItem | null>(null);
 
@@ -63,12 +66,29 @@ export function Today() {
     return { weights, checkin, meals, workouts, plans, panels, dayType, steps };
   }, [today]);
 
+  // gerade bestätigte Zeile: der Haken bekommt einen kurzen Leuchtring
+  const [justTaken, setJustTaken] = useState<string | null>(null);
   const toggle = useGuard(async (it: DayItem) => {
     const undo = await snapshotDose(it);
     const next = it.status === 'taken' ? 'open' : 'taken';
     await setStatus(it, next);
+    setJustTaken(next === 'taken' ? it.key : null);
     toast.show(next === 'taken' ? `${it.name}: genommen${isInjection(it.route) ? ' · Stelle durch Antippen ergänzen' : ''}` : `${it.name}: wieder offen`, { undo });
   })[0];
+  // Nach links wischen: ausgelassen (oder zurück auf offen) – mit Rückgängig
+  const skip = useGuard(async (it: DayItem) => {
+    const undo = await snapshotDose(it);
+    const next = it.status === 'skipped' ? 'open' : 'skipped';
+    await setStatus(it, next);
+    toast.show(next === 'skipped' ? `${it.name}: ausgelassen` : `${it.name}: wieder offen`, { undo });
+  })[0];
+  // Einmaliger Hinweis, dass Zeilen wischbar sind
+  const [peek] = useState(() => { try { return !localStorage.getItem('hx-swipe-hint'); } catch { return false; } });
+  useEffect(() => {
+    if (!peek || !items.length) return;
+    const t = window.setTimeout(() => { try { localStorage.setItem('hx-swipe-hint', '1'); } catch { /* egal */ } }, 2000);
+    return () => window.clearTimeout(t);
+  }, [peek, items.length]);
 
   // Kurzer Partikel-Ausbruch nur im Moment, in dem der letzte offene Punkt bestätigt wird
   const prevOpen = useRef<number | null>(null);
@@ -81,8 +101,6 @@ export function Today() {
 
   const weights = (extra?.weights ?? []).sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? ''));
   const lastW = weights[weights.length - 1];
-  const prevW = weights.filter((w) => w.date < (lastW?.date ?? '')).pop();
-  const wSpark = weights.filter((w) => w.date >= addDays(today, -29)).map((w) => ({ x: toDateTime(w.date, w.time ?? '12:00').getTime(), y: kgToDisplay(w.value, s) }));
   const active = extra?.workouts.find((w) => w.status === 'aktiv');
   const doneToday = extra?.workouts.filter((w) => w.status === 'fertig' && w.date === today) ?? [];
   const nextTraining = extra ? nextPlanDay(extra.plans, extra.workouts) : null;
@@ -104,25 +122,30 @@ export function Today() {
     return best;
   }, [items.length, data.entries, data.doses, byEntry, today]);
 
-  const doseRow = (it: DayItem, compact = false, idx = 0) => (
-    <div key={it.key} className={'dose' + (it.display === 'skipped' ? ' dose-skipped' : '')} style={{ '--k': idx } as CSSProperties}>
+  const doseRow = (it: DayItem, compact = false, idx = 0, hint = false) => (
+    <SwipeRow key={it.key} style={{ '--k': idx } as CSSProperties} peek={hint}
+      right={it.status === 'taken' ? { label: 'Offen', icon: 'undo', tone: 'neutral', run: () => void toggle(it) } : { label: 'Genommen', icon: 'check', tone: 'ok', run: () => void toggle(it) }}
+      left={it.status === 'skipped' ? { label: 'Offen', icon: 'undo', tone: 'neutral', run: () => void skip(it) } : { label: 'Ausgelassen', icon: 'skip', tone: 'warn', run: () => void skip(it) }}>
+    <div className={'dose' + (it.display === 'skipped' ? ' dose-skipped' : '') + (justTaken === it.key && it.display === 'taken' ? ' just' : '')}>
       <button className="dose-check" data-s={it.display} aria-label={`${it.name} ${it.status === 'taken' ? 'als offen markieren' : 'als genommen bestätigen'}`} aria-pressed={it.status === 'taken'}
         onClick={() => (compact ? setDoseItem(it) : void toggle(it))}>
         <span className="box">{it.display === 'taken' ? <Icon name="check" size={16} stroke={3} /> : it.display === 'skipped' ? <Icon name="skip" size={14} stroke={3} /> : null}</span>
       </button>
       <button className="dose-body" onClick={() => setDoseItem(it)}>
-        <span className="dose-name"><i className="hue-dot" style={{ background: entryHue(it.entryId) }} aria-hidden="true" />{it.name}</span>
-        <span className="dose-meta">
-          {compact ? <span>{fmtWdShort(it.date)} · {SLOT_LABEL[it.slot]}</span> : null}
-          {it.time ? <span className="num">{it.time}</span> : null}
-          {it.route !== 'oral' ? <span>{ROUTE_SHORT[it.route]}</span> : null}
-          {it.site ? <span>{SITE_BY_ID.get(it.site)?.label}</span> : null}
-          {it.extra ? <span>Einzeldosis</span> : null}
-          {it.display !== 'open' ? <StatusTag s={it.display} /> : null}
-        </span>
+        <span className="dose-name">{it.name}</span>
+        {/* Offene Einnahmen: nur Name und Menge. Eine zweite Zeile gibt es nur für den Status (Symbol plus Wort) und Einzeldosen; Weg und Stelle stehen in den Details. */}
+        {compact || it.extra || it.display !== 'open' ? (
+          <span className="dose-meta">
+            {compact ? <span>{fmtWdShort(it.date)} · {SLOT_LABEL[it.slot]}</span> : null}
+            {it.display !== 'open' ? <StatusTag s={it.display} /> : null}
+            {it.time ? <span className="num">{it.time}</span> : null}
+            {it.extra ? <span>Einzeldosis</span> : null}
+          </span>
+        ) : null}
       </button>
       <span className="dose-amt">{fmtNum(it.amount, 3)} <span className="unit">{it.unit}</span></span>
     </div>
+    </SwipeRow>
   );
 
   // Mini-Zeitachse: 14 Tage
@@ -133,31 +156,20 @@ export function Today() {
     return [...range.entries()].map(([date, its]) => ({ date, a: adherence(its), t: trainDates.has(date) }));
   }, [today, data, extra?.workouts]);
 
-  const quick: { k: SheetKind; label: string; icon: IconName; on: boolean }[] = [
-    { k: 'weight', label: 'Gewicht', icon: 'scale', on: s.modules.health },
-    { k: 'checkin', label: 'Check-in', icon: 'mood', on: s.modules.health },
-    { k: 'extra', label: 'Einzeldosis', icon: 'syringe', on: s.modules.protocol && data.entries.length > 0 },
-    { k: 'bp', label: 'Blutdruck', icon: 'bp', on: s.modules.health }
-  ];
-
   const heroVol = next ? docVolume(next, versionsById) : null;
   const heroSite = next && isInjection(next.route) ? lastSiteFor(next.entryId, data.doses) : null;
   const allDone = ad.total > 0 && ad.open === 0;
 
   return (
-    <Page brand>
+    <Page caption={fmtLong(today)} title="Heute">
       <div className="today">
         <header className="today-head">
-          <p className="caps today-date">{fmtLong(today)}</p>
           <div className="row between">
             <h1>Heute</h1>
             {s.modules.protocol && ad.total ? (
-              <span className={'count-pill' + (allDone ? ' done' : '')} aria-label={`${ad.taken} von ${ad.total} genommen`}><i aria-hidden="true" />{ad.taken} von {ad.total}</span>
+              <span key={pillTick} className={'count-pill' + (allDone ? ' done' : '') + (pillTick ? ' bump' : '')} aria-label={`${ad.taken} von ${ad.total} genommen`}>{ad.taken} von {ad.total}</span>
             ) : null}
           </div>
-          {s.modules.protocol && ad.total ? (
-            <div className="day-line" aria-hidden="true"><i style={{ width: `${(ad.taken / ad.total) * 100}%` }} /></div>
-          ) : null}
         </header>
 
         <div className="grid2 today-grid">
@@ -172,18 +184,14 @@ export function Today() {
                   </div>
                   <div className="hero-main">
                     <div className="hero-info">
-                      <span className="icon-tile" aria-hidden="true"><Icon name={ROUTE_ICON[next.route]} /></span>
-                      <div className="hero-name">{next.name}{next.abbr ? <span className="muted"> · {next.abbr}</span> : null}</div>
-                      <div className="hero-dose num">{fmtNum(next.amount, 3)}<span className="unit"> {next.unit}</span></div>
-                      {heroVol !== null && next.unit !== 'ml' ? <div className="hero-vol num">in {fmtNum(heroVol, 3)} ml <span className="subtle">· dokumentiert</span></div> : null}
-                      <div className="hero-meta">
-                        <span>{ROUTE_SHORT[next.route]}</span>
-                        {heroSite ? <span>zuletzt: {SITE_BY_ID.get(heroSite.site)?.label ?? 'Stelle'} · {relDays(heroSite.date, today)}</span> : null}
+                      <div className="hero-title">
+                        <div className="hero-name">{next.name}{next.abbr ? <span className="muted"> · {next.abbr}</span> : null}</div>
                       </div>
+                      <div className="hero-dose num">{fmtNum(next.amount, 3)}<span className="unit"> {next.unit}</span></div>
+                      <p className="hero-route">{ROUTE_SHORT[next.route]}{heroVol !== null && next.unit !== 'ml' ? <span className="hero-vol num"> · in {fmtNum(heroVol, 3)} ml dokumentiert</span> : null}</p>
+                      {heroSite ? <p className="hero-meta">zuletzt: {SITE_BY_ID.get(heroSite.site)?.label ?? 'Stelle'} · {relDays(heroSite.date, today)}</p> : null}
                     </div>
-                    {isInjection(next.route) && heroVol !== null ? <Syringe ml={heroVol} scale className="hero-syr" color={entryHue(next.entryId)} /> : (
-                      <div className="hero-orb" aria-hidden="true"><Icon name={ROUTE_ICON[next.route]} size={34} stroke={1.5} /></div>
-                    )}
+                    {isInjection(next.route) && heroVol !== null ? <Syringe ml={heroVol} scale className="hero-syr" color={entryHue(next.entryId)} /> : null}
                   </div>
                   <div className="hero-actions">
                     <button className="btn primary hero-cta" aria-label={`Bestätigen: ${next.name} genommen`} onClick={() => void toggle(next)}><Icon name="check" size={20} stroke={2.4} /> Bestätigen</button>
@@ -193,7 +201,7 @@ export function Today() {
               ) : allDone ? (
                 <article className="hero card hero-done">
                   <div className="done-ring">
-                    <Ring value={1} size={84} stroke={7} color="#34D399"><Icon name="check" size={34} stroke={2.6} className="ok" /></Ring>
+                    <Ring value={1} size={72} stroke={6} color="#34D399"><Icon name="check" size={30} stroke={2.6} className="ok" /></Ring>
                     {burst ? <Burst key={burst} /> : null}
                   </div>
                   <div className="grow">
@@ -204,7 +212,6 @@ export function Today() {
                 </article>
               ) : data.entries.length ? (
                 <article className="hero card hero-quiet">
-                  <span className="icon-tile" aria-hidden="true"><Icon name="today" /></span>
                   <div className="grow">
                     <div className="hero-name">Für heute ist nichts geplant.</div>
                     <p className="small muted">{upcoming ? <>Nächste Einnahme: {fmtWdShort(upcoming.date)} · {upcoming.name}</> : 'Keine weiteren Einnahmen im Plan.'}</p>
@@ -217,9 +224,8 @@ export function Today() {
 
               {unconfirmed.length ? (
                 <button className="notice warn" onClick={() => setSheet('unconfirmed')}>
-                  <Icon name="question" className="warn" />
-                  <span className="grow"><b>{unconfirmed.length} unbestätigte Einnahme{unconfirmed.length === 1 ? '' : 'n'}</b> in den letzten 14 Tagen. Sie zählen nicht als genommen.</span>
-                  <Icon name="chevR" size={18} />
+                  <Icon name="alert" className="warn" />
+                  <span className="grow"><b>{unconfirmed.length} unbestätigte Einnahme{unconfirmed.length === 1 ? '' : 'n'}</b> in den letzten 14 Tagen. {unconfirmed.length === 1 ? 'Sie zählt' : 'Sie zählen'} nicht als genommen.</span>
                 </button>
               ) : null}
 
@@ -228,103 +234,95 @@ export function Today() {
                   {SLOTS.filter((sl) => items.some((i) => i.slot === sl)).map((sl) => (
                     <div key={sl}>
                       <div className="slot-label caps">{SLOT_LABEL[sl]}<span className="num subtle">{s.slotTimes[sl]}</span></div>
-                      {items.filter((i) => i.slot === sl).map((it, i) => doseRow(it, false, i))}
+                      {items.filter((i) => i.slot === sl).map((it, i) => doseRow(it, false, i, peek && it.key === items[0]?.key))}
                     </div>
                   ))}
                 </div>
               ) : null}
               {tomorrow.length && !allDone ? (
-                <button className="btn ghost self-start" onClick={() => setSheet('tomorrow')}>Vorschau auf morgen ({tomorrow.length})</button>
+                <button className="card more-row" onClick={() => setSheet('tomorrow')}><span>Vorschau auf morgen ({tomorrow.length})</span><Icon name="chevR" size={18} /></button>
               ) : null}
             </section>
           ) : null}
 
-          <div className="stack">
-            {quick.some((q) => q.on) ? (
-              <div className="quick" role="group" aria-label="Schnell erfassen">
-                {quick.filter((q) => q.on).map((q) => (
-                  <button key={q.label} className="quick-btn" onClick={() => setSheet(q.k)}><span className="quick-ic"><Icon name={q.icon} size={20} /></span>{q.label}</button>
-                ))}
-              </div>
-            ) : null}
+          {s.modules.health || s.modules.nutrition || s.modules.training ? (
+            <section className="section" aria-labelledby="today-ov">
+              <h2 id="today-ov">Überblick</h2>
+              <ul className="list ov-list">
+                {s.modules.health ? (
+                  <li>
+                    <Link to="/gesundheit/koerper?typ=weight" className="ov-row">
+                      <span className="ov-ic" aria-hidden="true"><Icon name="scale" size={18} /></span>
+                      <span className="ov-main"><span className="ov-title">Gewicht</span></span>
+                      {lastW ? <span className="ov-val num">{fmtKg(lastW.value, s)}</span> : null}
+                    </Link>
+                    <button className="icon-btn bordered ov-act" aria-label="Gewicht eintragen" onClick={() => setSheet('weight')}><Icon name="plus" size={20} /></button>
+                  </li>
+                ) : null}
 
-            <div className="tiles">
-              {s.modules.health ? (
-                <div className="tile tile-wide card">
-                  <div className="tile-head">
-                    <span className="caps">Gewicht</span>
-                    <button className="icon-btn bordered sm-ic" aria-label="Gewicht eintragen" onClick={() => setSheet('weight')}><Icon name="plus" size={20} /></button>
-                  </div>
-                  {lastW ? (
-                    <div className="tile-body weight-body">
-                      <div className="weight-num">
-                        <span className="tile-val num">{fmtKg(lastW.value, s)}</span>
-                        <div className="row wrap" style={{ gap: 8 }}>
-                          {prevW ? <Delta v={(lastW.value - prevW.value) * (s.units.weight === 'lb' ? 2.20462 : 1)} /> : null}
-                          <span className="xs muted">{relDays(lastW.date, today)}</span>
-                        </div>
-                      </div>
-                      <Spark points={wSpark} height={52} label="Gewicht, letzte 30 Tage" className="weight-spark" />
-                    </div>
-                  ) : <p className="silver">Noch kein Gewicht</p>}
-                </div>
-              ) : null}
+                {s.modules.nutrition ? (
+                  <li>
+                    <Link to="/ernaehrung" className="ov-row" aria-label={`Ernährung: ${fmtNum(eaten.kcal, 0)}${goal ? ` von ${fmtNum(goal.kcal, 0)}` : ''} kcal`}>
+                      <span className="ov-ic" aria-hidden="true"><Icon name="nutrition" size={18} /></span>
+                      <span className="ov-main"><span className="ov-title">Ernährung</span></span>
+                      <span className="ov-val num">{fmtNum(eaten.kcal, 0)} <span className="unit">kcal</span></span>
+                      {goal ? <Ring value={eaten.kcal / goal.kcal} size={28} stroke={4} color={eaten.kcal > goal.kcal ? '#FBBF24' : undefined} /> : null}
+                      <Icon name="chevR" size={18} className="ov-chev" />
+                    </Link>
+                  </li>
+                ) : null}
 
-              {s.modules.nutrition ? (
-                <Link to="/ernaehrung" className="tile card" aria-label={`Ernährung: ${fmtNum(eaten.kcal, 0)}${goal ? ` von ${fmtNum(goal.kcal, 0)}` : ''} kcal`}>
-                  <span className="caps">Ernährung</span>
-                  <div className="tile-ring">
-                    {goal ? <Ring value={eaten.kcal / goal.kcal} size={58} stroke={6} color={eaten.kcal > goal.kcal ? '#FBBF24' : undefined}><Icon name="nutrition" size={20} className="silver" /></Ring> : null}
-                    <div>
-                      <div className="tile-val sm num">{fmtNum(eaten.kcal, 0)}</div>
-                      <div className="xs muted">{goal ? `von ${fmtNum(goal.kcal, 0)} kcal` : 'kcal heute'}</div>
-                    </div>
-                  </div>
-                  <div className="xs muted num">E {fmtNum(eaten.protein, 0)} · K {fmtNum(eaten.carbs, 0)} · F {fmtNum(eaten.fat, 0)} g</div>
-                </Link>
-              ) : null}
+                {s.modules.training ? (
+                  <li>
+                    <Link to="/training" className="ov-row">
+                      <span className="ov-ic" aria-hidden="true"><Icon name="training" size={18} /></span>
+                      <span className="ov-main"><span className="ov-title">Training</span></span>
+                      {!active && !doneToday.length && nextTraining ? <span className="ov-note ellipsis">{nextTraining.day.name}</span> : null}
+                      {doneToday.length && !active ? <span className="status taken"><Icon name="check" size={14} stroke={2.4} />erledigt</span> : null}
+                      {!active && (doneToday.length || !nextTraining) ? <Icon name="chevR" size={18} className="ov-chev" /> : null}
+                    </Link>
+                    {active ? <Link className="btn tinted sm ov-act" to={`/training/workout/${active.id}`}><Icon name="play" size={16} /> Fortsetzen</Link>
+                      : nextTraining && !doneToday.length ? <button className="btn tinted sm ov-act" onClick={async () => { const id = await startWorkout(today, nextTraining.plan, nextTraining.day); nav(`/training/workout/${id}`); }}><Icon name="play" size={16} /> Start</button>
+                      : null}
+                  </li>
+                ) : null}
 
-              {s.modules.training ? (
-                <div className="tile card">
-                  <span className="caps">Training</span>
-                  <div className="tile-text">
-                    {active ? <><b>{active.name}</b><span className="xs accent">läuft</span></>
-                      : doneToday.length ? <><b>{doneToday.map((w) => w.name).join(', ')}</b><span className="status taken"><Icon name="check" size={14} stroke={2.4} />erledigt</span></>
-                      : nextTraining ? <><b>{nextTraining.day.name}</b><span className="xs muted">{nextTraining.plan.name}</span></>
-                      : <span className="silver small">Kein Plan angelegt</span>}
-                  </div>
-                  {active ? <Link className="btn primary sm" to={`/training/workout/${active.id}`}><Icon name="play" size={16} /> Fortsetzen</Link>
-                    : nextTraining && !doneToday.length ? <button className="btn primary sm" onClick={async () => { const id = await startWorkout(today, nextTraining.plan, nextTraining.day); nav(`/training/workout/${id}`); }}><Icon name="play" size={16} /> Start</button>
-                    : <Link className="btn sm" to="/training">Training</Link>}
-                </div>
-              ) : null}
+                {s.modules.health ? (
+                  <li>
+                    <button className="ov-row" onClick={() => setSheet('checkin')}>
+                      <span className="ov-ic" aria-hidden="true"><Icon name="mood" size={18} /></span>
+                      <span className="ov-main"><span className="ov-title">Check-in</span></span>
+                      {extra?.checkin ? <span className="status taken"><Icon name="check" size={14} stroke={2.4} />erfasst</span> : null}
+                      <Icon name="chevR" size={18} className="ov-chev" />
+                    </button>
+                  </li>
+                ) : null}
 
-              {s.modules.health ? (
-                <div className="tile card">
-                  <span className="caps">Check-in</span>
-                  <div className="tile-text">
-                    {extra?.checkin ? <span className="status taken"><Icon name="check" size={14} stroke={2.4} />heute erfasst</span> : <span className="silver small">Wie geht es dir heute?</span>}
-                  </div>
-                  <button className="btn sm" onClick={() => setSheet('checkin')}>{extra?.checkin ? 'Bearbeiten' : 'Check-in'}</button>
-                </div>
-              ) : null}
+                {s.modules.health && lastSteps ? (
+                  <li>
+                    <Link to="/gesundheit/koerper?typ=steps" className="ov-row">
+                      <span className="ov-ic" aria-hidden="true"><Icon name="run" size={18} /></span>
+                      <span className="ov-main"><span className="ov-title">{lastSteps.date === today ? 'Schritte' : 'Schritte gestern'}</span></span>
+                      <span className="ov-val num">{fmtNum(lastSteps.value, 0)}</span>
+                      <Icon name="chevR" size={18} className="ov-chev" />
+                    </Link>
+                  </li>
+                ) : null}
 
-              {s.modules.health && lastSteps ? (
-                <Link to="/gesundheit/koerper?typ=steps" className="tile card">
-                  <span className="caps">Schritte</span>
-                  <div className="tile-val sm num">{fmtNum(lastSteps.value, 0)}</div>
-                  <div className="xs muted">{relDays(lastSteps.date, today)}{lastSteps.source === 'health' ? ' · Apple Health' : ''}</div>
-                </Link>
-              ) : null}
+                {s.modules.health && s.modules.lab && nextLab ? (
+                  <li>
+                    <Link to={`/gesundheit/labor/panel/${nextLab.id}`} className="ov-row">
+                      <span className="ov-ic" aria-hidden="true"><Icon name="flask" size={18} /></span>
+                      <span className="ov-main"><span className="ov-title">Nächster Bluttest</span></span>
 
-              {s.modules.health && s.modules.lab && nextLab ? (
-                <Link to={`/gesundheit/labor/panel/${nextLab.id}`} className="tile card">
-                  <span className="caps">Nächster Bluttest</span>
-                  <div className="tile-text"><b>{fmtWdShort(nextLab.date)}</b><span className="xs muted">{nextLab.time ? `${nextLab.time} Uhr · ` : ''}{relDays(nextLab.date, today)}</span></div>
-                </Link>
-              ) : null}
-            </div>
-          </div>
+                      <span className="ov-val text">{fmtWdShort(nextLab.date)}</span>
+                      <Icon name="chevR" size={18} className="ov-chev" />
+                    </Link>
+                  </li>
+                ) : null}
+              </ul>
+            </section>
+          ) : null}
 
           {s.modules.timeline ? (
             <section className="section span2" aria-labelledby="mini-tl">
@@ -337,7 +335,7 @@ export function Today() {
                       <div key={d.date} className={'strip-day' + (d.date === today ? ' is-today' : '')} title={fmtShort(d.date)}>
                         <span className="xs subtle">{ISO_WD_SHORT[isoWeekday(d.date) - 1]!.slice(0, 1)}</span>
                         <span className="strip-dot" data-s={st} aria-label={`${fmtShort(d.date)}: ${st === 'none' ? 'nichts geplant' : `${d.a.taken} von ${d.a.total} genommen${d.a.unconfirmed ? `, ${d.a.unconfirmed} unbestätigt` : ''}`}`}>
-                          {st === 'taken' ? <Icon name="check" size={11} stroke={3.2} /> : st === 'unconfirmed' ? '?' : null}
+                          {st === 'taken' ? <Icon name="check" size={10} stroke={3.2} /> : st === 'unconfirmed' ? '?' : null}
                         </span>
                         <span className={'strip-train' + (d.t ? ' on' : '')} aria-label={d.t ? 'Training' : undefined} />
                       </div>

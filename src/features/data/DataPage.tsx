@@ -35,7 +35,7 @@ export default function DataPage() {
       <div className="stack loose">
         <div>
           <h1>Daten</h1>
-          <p className="small muted mt1">Alles liegt nur auf diesem Gerät. Ein Backup ist die einzige Kopie – speichere es an einem sicheren Ort.</p>
+          <p className="small muted mt1">Alles liegt nur auf diesem Gerät. Ein Backup ist die einzige Kopie.</p>
         </div>
         <ul className="list"><li><LinkRow to="/bericht" icon="file" title="Bericht für Arzt oder Coach" sub="Zeitraum wählen, drucken oder als PDF sichern" /></li></ul>
 
@@ -54,7 +54,7 @@ export default function DataPage() {
         {openDevice ? (
           <section className="card stack" aria-labelledby="d-dev">
             <h2 id="d-dev">Anderes Gerät</h2>
-            <p className="small muted">iPhone und iPad auf denselben Stand bringen: auf einem Gerät verschlüsselt sichern, auf dem anderen laden. Den Knopf dafür findest du auch oben rechts.</p>
+            <p className="small muted">Auf einem Gerät verschlüsselt sichern, auf dem anderen laden. Auch oben rechts.</p>
             <div className="btn-row">
               <button className="btn" onClick={() => openDevice('save')}><Icon name="share" size={18} /> Für anderes Gerät sichern</button>
               <button className="btn" onClick={() => openDevice('load')}><Icon name="download" size={18} /> Von anderem Gerät laden</button>
@@ -66,7 +66,7 @@ export default function DataPage() {
 
         <section className="card stack" aria-labelledby="d-imp">
           <h2 id="d-imp">Tabellen importieren</h2>
-          <p className="small muted">Körper- oder Laborwerte aus einer CSV- oder Excel-Datei übernehmen. Du ordnest die Spalten zu und siehst vor dem Import, was übernommen wird. Doppelte Werte werden übersprungen.</p>
+          <p className="small muted">Körper- oder Laborwerte aus CSV oder Excel. Vorschau vor dem Import, Doppeltes wird übersprungen.</p>
           <button className="btn" onClick={() => setTbl(true)}><Icon name="upload" size={18} /> CSV oder Excel importieren</button>
         </section>
 
@@ -74,7 +74,7 @@ export default function DataPage() {
 
         <section className="card stack" aria-labelledby="d-del">
           <h2 id="d-del" className="danger">Alle Daten löschen</h2>
-          <p className="small muted">Löscht alle Einträge, Fotos und Einstellungen auf diesem Gerät. Das kann nicht rückgängig gemacht werden.</p>
+          <p className="small muted">Alle Einträge, Fotos und Einstellungen auf diesem Gerät. Nicht umkehrbar.</p>
           <button className="btn danger" onClick={() => setWipe(1)}><Icon name="trash" size={18} /> Alle Daten löschen</button>
         </section>
       </div>

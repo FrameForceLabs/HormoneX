@@ -6,6 +6,8 @@ import type { Settings } from '../../db/types';
 import { MenuCtx, type DeviceStep } from './menuContext';
 import markUrl from '../../assets/mark.png';
 import { QuickAdd } from './QuickAdd';
+import { useToast } from '../../ui/toast';
+import { PULL_AT, usePullToRefresh } from '../../ui/gestures';
 
 const DeviceSheet = lazy(() => import('../data/DeviceSync'));
 
@@ -44,6 +46,18 @@ export function Shell({ settings, children }: { settings: Settings; children: Re
     if (navType === 'PUSH') window.scrollTo(0, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
+  // Nach unten ziehen am Seitenanfang: nach einer neuen App-Version suchen. Daten liegen auf dem Gerät und sind nie veraltet.
+  const toast = useToast();
+  const { pull, busy } = usePullToRefresh(async () => {
+    const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
+    if (!reg) { toast.show('Nach Updates suchen ist in diesem Browser gerade nicht möglich.'); return; }
+    try {
+      await reg.update();
+      toast.show(reg.installing || reg.waiting ? 'Neue Version gefunden – sie wird vorbereitet.' : 'HormoneX ist aktuell.');
+    } catch {
+      toast.show('Keine Verbindung – später noch einmal versuchen.');
+    }
+  }, true);
   // aktiver Tab für die gleitende Markierung (−1 = Seite aus dem Menü)
   const active = tabs.findIndex((t) => (t.to === '/' ? pathname === '/' : pathname === t.to || pathname.startsWith(t.to + '/')));
 
@@ -65,6 +79,15 @@ export function Shell({ settings, children }: { settings: Settings; children: Re
       </nav>
 
       <div className="shell">{children}</div>
+
+      <div className="ptr" aria-hidden="true" data-ready={pull >= PULL_AT || busy ? '' : undefined} data-busy={busy ? '' : undefined}
+        style={{
+          opacity: Math.min(1, pull / 36),
+          transform: `translate(-50%, ${Math.round(pull * 0.55 - 30)}px) scale(${(0.55 + 0.45 * Math.min(1, pull / PULL_AT)).toFixed(3)})`,
+          transition: pull === 0 || busy ? 'transform 420ms var(--spring-soft), opacity 220ms var(--ease-out)' : 'none'
+        }}>
+        <span className="ptr-pill"><span style={{ display: 'grid', transform: busy ? undefined : `rotate(${Math.round(pull * 3.4)}deg)` }}><Icon name="rotate" size={20} stroke={2.2} /></span></span>
+      </div>
 
       <button className="fab" aria-label="Erfassen" onClick={() => setAddOpen(true)}><Icon name="plus" size={28} stroke={2.2} /></button>
 
@@ -91,7 +114,10 @@ export function Shell({ settings, children }: { settings: Settings; children: Re
               </li>
             ))}
           </ul>
-          <p className="xs muted mt2">HormoneX ist ein Logbuch und ersetzt keine ärztliche Beratung.</p>
+          <div className="menu-foot">
+            <span className="menu-brand" aria-hidden="true"><img src={markUrl} alt="" width={41} height={26} /><span className="wordmark">HORMONE<b>X</b></span></span>
+            <p className="xs muted">HormoneX ist ein Logbuch und ersetzt keine ärztliche Beratung.</p>
+          </div>
         </Sheet>
       ) : null}
 

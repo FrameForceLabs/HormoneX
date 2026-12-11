@@ -19,11 +19,26 @@ export default function Sites() {
   const name = (id: string) => entries.find((e) => e.id === id)?.name ?? 'Gelöschter Eintrag';
   const withSite = doses.filter((d) => d.site && d.status === 'taken').sort((a, b) => b.date.localeCompare(a.date) || (b.time ?? '').localeCompare(a.time ?? ''));
   const history = sel ? withSite.filter((d) => d.site === sel.id) : [];
+  // Reihenfolge bleibt die feste Liste – keine Sortierung, die wie ein Vorschlag wirken könnte
+  const used = SITES.filter((x) => last.has(x.id));
+  const unused = SITES.filter((x) => !last.has(x.id));
+  const siteRow = (x: Site) => {
+    const l = last.get(x.id);
+    return (
+      <li key={x.id}>
+        <button className="li" onClick={() => setSel(x)} aria-pressed={sel?.id === x.id}>
+          <span className={'site-pip' + (l ? ' on' : '')} aria-hidden="true" />
+          <div className="li-main"><div className="li-title">{x.label}</div><div className="li-sub">{l ? `zuletzt ${relDays(l, today)}` : 'noch nicht genutzt'}</div></div>
+          <Icon name="chevR" size={18} className="muted" />
+        </button>
+      </li>
+    );
+  };
 
   return (
     <Page title="Injektionsstellen" back="/protokoll">
       <div className="stack loose">
-        <PageTitle sub="Nur Dokumentation. Stellen setzt du in der jeweiligen Einnahme. HormoneX empfiehlt keine Stelle.">Injektionsstellen</PageTitle>
+        <PageTitle sub="Nur Dokumentation – HormoneX empfiehlt keine Stelle.">Injektionsstellen</PageTitle>
         <div className="card sites-card">
           <BodyMap lastUse={last} today={today} selected={sel?.id} onSelect={(s) => setSel(sel?.id === s.id ? null : s)} />
           <div className="heat-legend xs subtle" aria-hidden="true"><span className="heat-scale" /> Leuchten = wie kürzlich dokumentiert (28 Tage). Keine Empfehlung.</div>
@@ -59,27 +74,22 @@ export default function Sites() {
                   </li>
                 ))}
               </ol>
-              <p className="xs subtle">Die letzten dokumentierten Stellen, neueste zuerst. Reihenfolge ist nur Rückblick, kein Plan.</p>
+              <p className="xs subtle">Neueste zuerst – nur Rückblick, kein Plan.</p>
             </div>
           ) : <Empty art="syringe" text="Noch keine Stelle dokumentiert. Tippe bei einer Injektion auf „Injektionsstelle“, um sie festzuhalten." />}
         </section>
 
         <section className="section">
           <h2>Übersicht</h2>
-          <ul className="list">
-            {SITES.map((s) => {
-              const l = last.get(s.id);
-              return (
-                <li key={s.id}>
-                  <button className="li" onClick={() => setSel(s)} aria-pressed={sel?.id === s.id}>
-                    <span className={'site-pip' + (l ? ' on' : '')} aria-hidden="true" />
-                    <div className="li-main"><div className="li-title">{s.label}</div><div className="li-sub">{l ? `zuletzt ${relDays(l, today)}` : 'noch nicht genutzt'}</div></div>
-                    <Icon name="chevR" size={18} className="muted" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+          {used.length ? <ul className="list">{used.map(siteRow)}</ul> : null}
+          {unused.length ? (
+            used.length ? (
+              <details className="more">
+                <summary>Noch nicht genutzt ({unused.length})</summary>
+                <ul className="list mt1">{unused.map(siteRow)}</ul>
+              </details>
+            ) : <ul className="list">{unused.map(siteRow)}</ul>
+          ) : null}
         </section>
       </div>
     </Page>

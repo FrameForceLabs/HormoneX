@@ -15,6 +15,7 @@ import { download } from '../../lib/csv';
 import { useToast } from '../../ui/toast';
 import { SLOT_LABEL } from '../../db/types';
 import { fmtNum } from '../../lib/num';
+import { useHSwipe } from '../../ui/gestures';
 
 export default function CalendarView() {
   const today = useToday();
@@ -31,6 +32,9 @@ export default function CalendarView() {
   }), [from, to]);
   const items = useMemo(() => buildRange(from, to, today, proto), [from, to, today, proto]);
   const month = anchor.slice(0, 7);
+  const step = (dir: 1 | -1) => setAnchor((a) => (mode === 'monat' ? addMonths(a, dir) : addDays(a, dir * 7)));
+  // seitlich wischen: vorheriger / nächster Monat bzw. Woche
+  const pager = useHSwipe<HTMLDivElement>(step);
 
   const cell = (date: string) => {
     const its = items.get(date) ?? [];
@@ -50,10 +54,11 @@ export default function CalendarView() {
         </div>
         <Segmented label="Ansicht" value={mode} onChange={setMode} options={[{ value: 'monat', label: 'Monat' }, { value: 'woche', label: 'Woche' }]} />
         <div className="row between">
-          <button className="icon-btn bordered" aria-label="Zurück" onClick={() => setAnchor(mode === 'monat' ? addMonths(anchor, -1) : addDays(anchor, -7))}><Icon name="chevL" /></button>
+          <button className="icon-btn bordered" aria-label="Zurück" onClick={() => step(-1)}><Icon name="chevL" /></button>
           <button className="btn ghost" onClick={() => setAnchor(today)}>{mode === 'monat' ? fmtMonthYear(anchor) : `${fmtWdShort(from)} – ${fmtWdShort(to)}`}</button>
-          <button className="icon-btn bordered" aria-label="Weiter" onClick={() => setAnchor(mode === 'monat' ? addMonths(anchor, 1) : addDays(anchor, 7))}><Icon name="chevR" /></button>
+          <button className="icon-btn bordered" aria-label="Weiter" onClick={() => step(1)}><Icon name="chevR" /></button>
         </div>
+        <div ref={pager.ref} className="hswipe" {...pager.swipe}>
         {mode === 'monat' ? (
           <div>
             <div className="cal-grid">{ISO_WD_SHORT.map((w) => <div key={w} className="cal-wd">{w}</div>)}</div>
@@ -96,6 +101,7 @@ export default function CalendarView() {
             })}
           </ul>
         )}
+        </div>
       </div>
       {day ? <DaySheet date={day} onClose={() => setDay(null)} /> : null}
       {ics ? <IcsSheet onClose={() => setIcs(false)} /> : null}

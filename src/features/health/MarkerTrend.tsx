@@ -6,6 +6,7 @@ import { db } from '../../db/db';
 import { markerKey, markerName, valueState } from './lab';
 import { MARKER_BY_ID, convert, refLabel, unitDecimals } from '../../lib/units';
 import { LineChart } from '../../ui/charts';
+import { C } from '../../ui/tokens';
 import { fmtDate, fmtShort, localDate, toDateTime } from '../../lib/date';
 import { fmtNum } from '../../lib/num';
 import { Chips } from '../../ui/fields';
@@ -57,7 +58,7 @@ export default function MarkerTrend() {
         {plotted.length ? (
           <div className="card">
             <LineChart ariaLabel={`Verlauf ${name}`} height={210}
-              series={[{ id: 'v', points: plotted.map((r) => ({ x: toDateTime(r.p.date).getTime(), y: r.cv! })), color: '#00E5FF', dots: true, label: `${name} (${u})` }]}
+              series={[{ id: 'v', points: plotted.map((r) => ({ x: toDateTime(r.p.date).getTime(), y: r.cv! })), color: C.accent, dots: true, label: `${name} (${u})` }]}
               band={band} markers={phaseMarks}
               fmtX={(x) => fmtShort(localDate(new Date(x)))} fmtY={(y) => fmtNum(y, dec)} />
             <p className="xs muted mt1">Senkrechte Linien: Beginn einer Phase. Das Band zeigt die Referenz des letzten Befunds{band ? '' : ' (nicht vorhanden oder nicht umrechenbar)'}.</p>

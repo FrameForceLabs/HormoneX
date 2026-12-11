@@ -24,7 +24,7 @@ export function Ring({ value, size = 64, stroke = 6, label, children, color }: {
       <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
         <defs>
           <linearGradient id={`${id}-g`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={color ?? C.accent} /><stop offset="1" stopColor={color ?? C.accent2} />
+            <stop offset="0" style={{ stopColor: color ?? C.accent }} /><stop offset="1" style={{ stopColor: color ?? C.accent2 }} />
           </linearGradient>
         </defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} />
@@ -53,9 +53,9 @@ export function Donut({ parts, size = 112, stroke = 10, label, children }: { par
           const len = (Math.max(0, p.value) / total) * c;
           const seg = Math.max(0, len - gap) * shown;
           const el = (
-            <circle key={i} className="ring-val" cx={size / 2} cy={size / 2} r={r} fill="none" stroke={p.color} strokeWidth={stroke}
+            <circle key={i} className="ring-val" cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke}
               strokeDashoffset={-acc} transform={`rotate(-90 ${size / 2} ${size / 2})`}
-              style={{ strokeDasharray: `${seg} ${c}`, filter: `drop-shadow(0 0 4px ${p.color}66)` }} />
+              style={{ stroke: p.color, strokeDasharray: `${seg} ${c}`, filter: `drop-shadow(0 0 4px color-mix(in srgb, ${p.color} 40%, transparent))` }} />
           );
           acc += len;
           return el;
@@ -112,11 +112,11 @@ export function Spark({ points, height = 44, color = C.accent, label, className 
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" width="100%" height={H} aria-hidden="true">
         <defs>
           <linearGradient id={`${id}-a`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={color} stopOpacity="0.28" /><stop offset="1" stopColor={color} stopOpacity="0" />
+            <stop offset="0" style={{ stopColor: color }} stopOpacity="0.28" /><stop offset="1" style={{ stopColor: color }} stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={area} fill={`url(#${id}-a)`} />
-        <path className="spark-line" d={line} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
+        <path className="spark-line" d={line} fill="none" style={{ stroke: color }} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" pathLength={1} />
       </svg>
       <span className="spark-dot" style={{ left: `${last.x}%`, top: `${(last.y / H) * 100}%` }} />
     </div>
@@ -154,7 +154,7 @@ export function Syringe({ ml, scale = false, className, color = C.accent }: { ml
     <svg className={'syringe' + (className ? ' ' + className : '')} viewBox={`0 0 ${scale ? 76 : 56} 262`} role="img" aria-label={`Spritze, ${fmtNum(ml, 2)} ml dokumentiert (Skala ${fmtNum(cap, 0)} ml)`}>
       <defs>
         <linearGradient id={`${id}-liq`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor={color} stopOpacity="0.55" /><stop offset="0.45" stopColor={color} stopOpacity="0.95" /><stop offset="1" stopColor={C.accent2} stopOpacity="0.6" />
+          <stop offset="0" style={{ stopColor: color }} stopOpacity="0.55" /><stop offset="0.45" style={{ stopColor: color }} stopOpacity="0.95" /><stop offset="1" style={{ stopColor: C.accent2 }} stopOpacity="0.6" />
         </linearGradient>
         <linearGradient id={`${id}-steel`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#8A93A3" /><stop offset="0.5" stopColor="#F1F5FA" /><stop offset="1" stopColor="#7C8494" />
@@ -174,7 +174,7 @@ export function Syringe({ ml, scale = false, className, color = C.accent }: { ml
       <g mask={`url(#${id}-fade)`}>
       <g className="syr-move" style={{ transform: `translateY(${f * len}px)` }}>
         <rect x={cx - 4} y={top + 8} width="8" height="210" fill={`url(#${id}-rod)`} />
-        <rect x={bx + 3} y={top} width={bw - 6} height="9" rx="2" fill="#1F2228" stroke="rgba(0,229,255,0.55)" strokeWidth="0.8" />
+        <rect x={bx + 3} y={top} width={bw - 6} height="9" rx="2" fill="#1F2228" style={{ stroke: 'rgb(var(--accent-rgb) / 0.55)' }} strokeWidth="0.8" />
         <path d={`M${bx + 3},${top + 3}h${bw - 6}M${bx + 3},${top + 6}h${bw - 6}`} stroke="rgba(255,255,255,0.12)" strokeWidth="0.8" />
       </g>
       </g>
@@ -185,7 +185,7 @@ export function Syringe({ ml, scale = false, className, color = C.accent }: { ml
       </g>
       {/* Kanüle und Ansatz */}
       <rect x={cx - 0.8} y="2" width="1.6" height="36" rx="0.8" fill={`url(#${id}-steel)`} />
-      <path d={`M${cx - 6},38h12l2,${top - 38}h-16z`} fill="rgba(0,229,255,0.16)" stroke="rgba(255,255,255,0.32)" strokeWidth="0.8" />
+      <path d={`M${cx - 6},38h12l2,${top - 38}h-16z`} style={{ fill: 'rgb(var(--accent-rgb) / 0.16)' }} stroke="rgba(255,255,255,0.32)" strokeWidth="0.8" />
       {/* Zylinder aus Glas */}
       <rect x={bx} y={top - 2} width={bw} height={len + 6} rx="6" fill="rgba(255,255,255,0.035)" stroke="rgba(255,255,255,0.3)" strokeWidth="1.1" />
       <path d={`M${bx + 4},${top + 4}V${top + len - 2}`} stroke="rgba(255,255,255,0.2)" strokeWidth="1.6" strokeLinecap="round" />
@@ -214,18 +214,18 @@ export function EmptyArt({ icon }: { icon: IconName }) {
     <svg className="empty-art" viewBox="0 0 96 96" aria-hidden="true">
       <defs>
         <linearGradient id={`${id}-o`} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor={C.accent} stopOpacity="0" /><stop offset="1" stopColor={C.accent} />
+          <stop offset="0" style={{ stopColor: C.accent }} stopOpacity="0" /><stop offset="1" style={{ stopColor: C.accent }} />
         </linearGradient>
-        <radialGradient id={`${id}-c`}><stop offset="0" stopColor={C.accent} stopOpacity="0.22" /><stop offset="1" stopColor={C.accent} stopOpacity="0.02" /></radialGradient>
+        <radialGradient id={`${id}-c`}><stop offset="0" style={{ stopColor: C.accent }} stopOpacity="0.22" /><stop offset="1" style={{ stopColor: C.accent }} stopOpacity="0.02" /></radialGradient>
         <filter id={`${id}-g`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2" /></filter>
       </defs>
       <circle cx="48" cy="48" r="44" fill="none" stroke="rgba(255,255,255,0.05)" />
       <circle cx="48" cy="48" r="34" fill="none" stroke="rgba(255,255,255,0.09)" strokeDasharray="2 5" />
       <path className="orbit" d={`M${p(a0, 44)}A44,44 0 0 1 ${p(a1, 44)}`} fill="none" stroke={`url(#${id}-o)`} strokeWidth="2" strokeLinecap="round" pathLength={1} />
-      <circle cx={p(a1, 44).split(',')[0]} cy={p(a1, 44).split(',')[1]} r="4" fill={C.accent} filter={`url(#${id}-g)`} />
+      <circle cx={p(a1, 44).split(',')[0]} cy={p(a1, 44).split(',')[1]} r="4" style={{ fill: C.accent }} filter={`url(#${id}-g)`} />
       <circle cx={p(a1, 44).split(',')[0]} cy={p(a1, 44).split(',')[1]} r="2" fill="#fff" />
-      <circle cx="48" cy="48" r="22" fill={`url(#${id}-c)`} stroke="rgba(0,229,255,0.35)" />
-      <g transform="translate(36 36)" fill="none" stroke={C.accent} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICON_PATHS[icon]} /></g>
+      <circle cx="48" cy="48" r="22" fill={`url(#${id}-c)`} style={{ stroke: 'rgb(var(--accent-rgb) / 0.35)' }} />
+      <g transform="translate(36 36)" fill="none" style={{ stroke: C.accent }} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={ICON_PATHS[icon]} /></g>
     </svg>
   );
 }

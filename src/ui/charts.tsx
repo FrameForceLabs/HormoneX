@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { C } from './tokens';
 
 export interface Pt { x: number; y: number; label?: string }
 export interface Series { id: string; points: Pt[]; color: string; dashed?: boolean; label: string; dots?: boolean; width?: number; line?: boolean }
@@ -67,7 +68,7 @@ export function LineChart({ series, band, markers = [], spans = [], height = 200
         {xt.map((v, i) => <text key={'x' + i} x={sx(v)} y={H - 6} textAnchor={i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}>{fmtX(v)}</text>)}
         {spans.map((s, i) => (
           <g key={'s' + i}>
-            <rect x={sx(Math.max(s.x0, x0))} y={T} width={Math.max(0, sx(Math.min(s.x1, x1)) - sx(Math.max(s.x0, x0)))} height={H - T - B} fill={s.color ?? 'rgba(0,229,255,0.05)'} />
+            <rect x={sx(Math.max(s.x0, x0))} y={T} width={Math.max(0, sx(Math.min(s.x1, x1)) - sx(Math.max(s.x0, x0)))} height={H - T - B} style={{ fill: s.color ?? 'rgb(var(--accent-rgb) / 0.05)' }} />
           </g>
         ))}
         {band ? (
@@ -77,7 +78,7 @@ export function LineChart({ series, band, markers = [], spans = [], height = 200
         ) : null}
         {markers.map((m, i) => (
           <g key={'m' + i}>
-            <line x1={sx(m.x)} x2={sx(m.x)} y1={T} y2={H - B} stroke={m.color ?? '#A1A1AA'} strokeOpacity={0.55} strokeDasharray="2 3" />
+            <line x1={sx(m.x)} x2={sx(m.x)} y1={T} y2={H - B} style={{ stroke: m.color ?? '#A1A1AA' }} strokeOpacity={0.55} strokeDasharray="2 3" />
             <text x={sx(m.x) + 3} y={T + 9} style={{ fill: m.color ?? '#A1A1AA', fontSize: 10 }}>{m.label}</text>
           </g>
         ))}
@@ -86,13 +87,13 @@ export function LineChart({ series, band, markers = [], spans = [], height = 200
           const d = pts.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join('');
           return (
             <g key={s.id} className="series" style={{ color: s.color }}>
-              {pts.length > 1 && s.line !== false ? <path d={d} fill="none" stroke={s.color} strokeWidth={s.width ?? 2} strokeDasharray={s.dashed ? '5 4' : undefined} strokeLinejoin="round" strokeLinecap="round" /> : null}
-              {(s.dots || pts.length === 1) ? pts.map((p) => <circle key={p.x} cx={sx(p.x)} cy={sy(p.y)} r={3} fill={s.color} />) : null}
+              {pts.length > 1 && s.line !== false ? <path d={d} fill="none" style={{ stroke: s.color }} strokeWidth={s.width ?? 2} strokeDasharray={s.dashed ? '5 4' : undefined} strokeLinejoin="round" strokeLinecap="round" /> : null}
+              {(s.dots || pts.length === 1) ? pts.map((p) => <circle key={p.x} cx={sx(p.x)} cy={sy(p.y)} r={3} style={{ fill: s.color }} />) : null}
             </g>
           );
         })}
         {sel !== null ? <line x1={sx(sel)} x2={sx(sel)} y1={T} y2={H - B} stroke="#D4D4D8" strokeOpacity={0.45} /> : null}
-        {selPts.map(({ s, p }) => <circle key={'sel' + s.id} cx={sx(p!.x)} cy={sy(p!.y)} r={4.5} fill="#050505" stroke={s.color} strokeWidth={2} />)}
+        {selPts.map(({ s, p }) => <circle key={'sel' + s.id} cx={sx(p!.x)} cy={sy(p!.y)} r={4.5} fill="#050505" style={{ stroke: s.color }} strokeWidth={2} />)}
       </svg>
       <figcaption className="row between wrap small" style={{ minHeight: 22 }}>
         {sel !== null && selPts.length ? (
@@ -107,7 +108,7 @@ export function LineChart({ series, band, markers = [], spans = [], height = 200
 }
 
 /** Balken (z. B. Volumen, Kalorien) */
-export function BarChart({ bars, height = 140, fmtY, fmtX, ariaLabel, color = '#00E5FF', goal }: { bars: { x: string; y: number; label: string }[]; height?: number; fmtY: (n: number) => string; fmtX?: (x: string) => string; ariaLabel: string; color?: string; goal?: number | null }) {
+export function BarChart({ bars, height = 140, fmtY, fmtX, ariaLabel, color = C.accent, goal }: { bars: { x: string; y: number; label: string }[]; height?: number; fmtY: (n: number) => string; fmtX?: (x: string) => string; ariaLabel: string; color?: string; goal?: number | null }) {
   const W = 360; const H = height; const L = 40; const R = 6; const T = 10; const B = 22;
   const max = Math.max(1, ...bars.map((b) => b.y), goal ?? 0) * 1.1;
   const bw = (W - L - R) / Math.max(1, bars.length);
@@ -120,7 +121,7 @@ export function BarChart({ bars, height = 140, fmtY, fmtX, ariaLabel, color = '#
       {goal ? <line x1={L} x2={W - R} y1={sy(goal)} y2={sy(goal)} stroke="#FBBF24" strokeDasharray="4 3" /> : null}
       {bars.map((b, i) => (
         <g key={b.x}>
-          <rect x={L + i * bw + bw * 0.18} width={bw * 0.64} y={sy(b.y)} height={Math.max(0, H - B - sy(b.y))} rx={3} fill={color}><title>{b.label}</title></rect>
+          <rect x={L + i * bw + bw * 0.18} width={bw * 0.64} y={sy(b.y)} height={Math.max(0, H - B - sy(b.y))} rx={3} style={{ fill: color }}><title>{b.label}</title></rect>
           {(bars.length - 1 - i) % Math.max(1, Math.ceil((bars.length * 46) / (W - L))) === 0 ? <text x={L + i * bw + bw / 2} y={H - 6} textAnchor="middle">{fmtX ? fmtX(b.x) : b.x}</text> : null}
         </g>
       ))}
@@ -129,10 +130,10 @@ export function BarChart({ bars, height = 140, fmtY, fmtX, ariaLabel, color = '#
 }
 
 /** Mini-Verlauf */
-export function Sparkline({ values, width = 120, height = 32, color = '#00E5FF', label }: { values: number[]; width?: number; height?: number; color?: string; label: string }) {
+export function Sparkline({ values, width = 120, height = 32, color = C.accent, label }: { values: number[]; width?: number; height?: number; color?: string; label: string }) {
   if (values.length < 2) return null;
   const min = Math.min(...values); const max = Math.max(...values);
   const span = max - min || 1;
   const d = values.map((v, i) => `${i ? 'L' : 'M'}${((i / (values.length - 1)) * (width - 4) + 2).toFixed(1)},${(height - 3 - ((v - min) / span) * (height - 6)).toFixed(1)}`).join('');
-  return <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}><path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  return <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label}><path d={d} fill="none" style={{ stroke: color }} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }

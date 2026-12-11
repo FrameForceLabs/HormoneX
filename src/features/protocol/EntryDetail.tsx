@@ -93,7 +93,7 @@ export default function EntryDetail() {
         ) : null}
 
         <div className="btn-row">
-          <button className="btn primary" onClick={() => setSheet('version')}><Icon name="edit" /> Ändern ab Datum</button>
+          <button className="btn tinted" onClick={() => setSheet('version')}><Icon name="edit" size={20} /> Ändern ab Datum</button>
           <button className="btn" onClick={() => setSheet('extra')}><Icon name="plus" /> Einzeldosis</button>
         </div>
 

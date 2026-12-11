@@ -18,7 +18,7 @@ export function HealthDayCard({ date, goal }: { date: string; goal: Macro | null
   if (!d) return null;
   const quick = s.health.setup.import && isAppleMobile();
   if (!d.any) {
-    return <ul className="list"><li><LinkRow to="/verbindungen" icon="link" title="YAZIO & Apple Health" sub="Kalorien und Makros aus YAZIO hier anzeigen" /></li></ul>;
+    return <ul className="list"><li><LinkRow to="/verbindungen" icon="link" title="YAZIO & Apple Health" /></li></ul>;
   }
   const h = d.day;
   return (
@@ -70,21 +70,21 @@ export function useHealthWeek(date: string): HealthWeek | null {
 export function HealthWorkoutsSection() {
   const list = useLiveQuery(() => db.healthWorkouts.orderBy('date').reverse().limit(10).toArray(), []);
   if (!list) return null;
+  // Noch nichts übernommen: nur eine Zeile, die zum Holen führt
+  if (!list.length) return <ul className="list"><li><LinkRow to="/verbindungen?bereich=holen" icon="link" title="Workouts aus Apple Health holen" /></li></ul>;
   return (
     <section className="section" aria-labelledby="tr-hk">
       <SectionHead title={<span id="tr-hk">Aus Apple Health</span>} action={<ExtLink href={appStoreUrl(APPS.lyfta)} newTab className="btn ghost sm">Lyfta öffnen</ExtLink>} />
-      {list.length ? (
-        <ul className="list">
-          {list.map((w) => (
-            <li key={w.id} className="li li-static">
-              <Icon name="training" className="silver" />
-              <div className="li-main"><div className="li-title">{w.label}</div><div className="li-sub">{fmtWdShort(w.date)}{w.time ? ` · ${w.time}` : ''}{w.source ? ` · ${w.source}` : ''}</div></div>
-              <div className="li-end num">{w.minutes} min{w.kcal ? <div className="xs muted">{fmtNum(w.kcal, 0)} kcal</div> : null}</div>
-            </li>
-          ))}
-        </ul>
-      ) : <p className="small muted">Workouts aus Lyfta landen in Apple Health und lassen sich von dort mit dem Health-Export übernehmen.</p>}
-      <ul className="list"><li><LinkRow to="/verbindungen?bereich=holen" icon="link" title="Workouts aus Apple Health holen" sub="Lyfta speichert jedes Workout in Apple Health" /></li></ul>
+      <ul className="list">
+        {list.map((w) => (
+          <li key={w.id} className="li li-static">
+            <Icon name="training" className="silver" />
+            <div className="li-main"><div className="li-title">{w.label}</div><div className="li-sub">{fmtWdShort(w.date)}{w.time ? ` · ${w.time}` : ''}{w.source ? ` · ${w.source}` : ''}</div></div>
+            <div className="li-end num">{w.minutes} min{w.kcal ? <div className="xs muted">{fmtNum(w.kcal, 0)} kcal</div> : null}</div>
+          </li>
+        ))}
+      </ul>
+      <ul className="list"><li><LinkRow to="/verbindungen?bereich=holen" icon="link" title="Workouts aus Apple Health holen" /></li></ul>
     </section>
   );
 }

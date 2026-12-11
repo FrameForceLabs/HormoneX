@@ -1,0 +1,162 @@
+/*
+ * Ruhige Ebene (v6), nach dem Entwurf des Nutzers für „Heute“:
+ *  - wenig Text: ein Hauptblock je Seite, Listen einzeilig, Erklärungen eine Ebene tiefer
+ *  - kleine Beschriftungen in gesperrten Großbuchstaben; Datum und Zähler in Akzentfarbe
+ *  - großer Titel und große Hauptzahl: klare Hierarchie
+ *  - Leuchten nur für die Hauptaktion, den Plus-Knopf und den gewählten Tab
+ * Liegt nach screens.css und gewinnt bei gleicher Spezifität.
+ */
+
+:root { --accent-text: var(--accent); }
+/* Akzent als Schrift auf dunklem Grund: weicher als die Knopf-Farbe (wie im Entwurf), damit Datum, Zähler und Textknöpfe nicht grell wirken */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  :root { --accent-text: color-mix(in srgb, var(--accent) 45%, var(--silver)); }
+}
+
+/* Beschriftungen: klein, gesperrt, ruhig */
+.caps { letter-spacing: 0.11em; }
+
+/* Kopfzeile: links ein kurzer Untertitel (z. B. das Datum), rechts die Knöpfe. Beim Scrollen tauscht er mit dem kleinen Titel. */
+.header-lead { display: grid; min-width: 0; }
+.header-lead > * { grid-area: 1 / 1; min-width: 0; align-self: center; }
+.header-caption {
+  margin: 0; padding-left: 4px; font-size: var(--fs-footnote); font-weight: 650; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--accent-text); transition: opacity var(--dur-2) var(--ease-out), transform var(--dur-3) var(--spring-soft);
+}
+.header.past .header-caption { opacity: 0; transform: translateY(-6px); }
+@media (min-width: 1024px) { .header-caption { padding-left: 0; } }
+
+/* Großer Titel der Hauptseiten */
+.today-head h1, .big-title h1 { font-size: clamp(38px, 12.2vw, 50px); line-height: 1; letter-spacing: -0.035em; font-weight: 760; }
+.big-title { margin-bottom: var(--sp-1); align-items: flex-end; }
+
+/* Heute: Titel mit Zähler in Akzentfarbe, ohne Pille und Punkt */
+.today { gap: var(--sp-4); }
+.today-head { padding-top: 0; }
+.today-head .row { align-items: flex-end; }
+.count-pill {
+  height: auto; padding: 0 0 5px; background: none; border: 0; box-shadow: none;
+  font-size: var(--fs-headline); font-weight: 600; color: var(--accent-text);
+}
+.count-pill.done { background: none; color: var(--ok); }
+
+/* Hero: neutrale Karte, Beschriftung in der Farbe des Eintrags, kleine Zeit-Pille, große Dosis */
+.hero::before { opacity: 0.06; }
+.hero::after { opacity: 0.16; }
+.hero-time { font-size: var(--fs-callout); padding: 3px 10px; }
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .hero-top .caps { color: color-mix(in srgb, var(--hue) 62%, var(--silver)); }
+}
+.hero-main { margin-top: 14px; }
+.hero-name { font-size: var(--fs-title2); }
+.hero-dose { font-size: 68px; margin-top: 8px; letter-spacing: -0.045em; font-weight: 720; }
+.hero-dose .unit { font-size: 30px; letter-spacing: -0.02em; }
+.hero-route { margin: 0; font-size: var(--fs-body); color: var(--muted); }
+.hero-route .hero-vol { font-size: inherit; }
+.hero-meta { margin: 2px 0 0; font-size: var(--fs-callout); }
+.hero-actions { margin-top: var(--sp-4); }
+
+/* Liste: einzeilig, ruhige Abschnittsbeschriftung */
+.dose { min-height: 54px; }
+.dose-card .slot-label { padding: 14px var(--sp-4) 2px; }
+.dose-card .slot-label span { color: var(--muted); font-weight: 500; }
+
+/* Zeile „Vorschau auf morgen“ und ähnliche Weiter-Zeilen */
+.card.more-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px;
+  padding: 0 var(--sp-4); color: var(--accent-text); font-weight: 600; font-size: var(--fs-callout); text-align: left; cursor: pointer;
+}
+.more-row svg { flex: none; }
+
+/* Überblick: eine Zeile je Bereich */
+.ov-row { min-height: 56px; padding: 8px var(--sp-4); }
+.ov-note { flex: 0 1 auto; max-width: 40%; color: var(--muted); font-size: var(--fs-subhead); }
+.ov-ic { width: 32px; height: 32px; color: var(--silver); background: rgba(255, 255, 255, 0.06); border-color: transparent; box-shadow: none; }
+.ov-row:active .ov-ic { box-shadow: none; }
+
+/* Symbole: ruhig, ohne Schein */
+.icon-tile svg { filter: none; }
+.icon-tile::before { opacity: 0.16; }
+
+/* Zweitrangige Aktionen: nur die Schrift in Akzentfarbe (wie Textknöpfe auf dem iPhone) */
+.btn.tinted { background: transparent; border-color: transparent; box-shadow: none; padding: 0 8px; color: var(--accent-text); }
+.btn.tinted:hover { background: var(--accent-soft); box-shadow: none; }
+.btn.tinted:active { box-shadow: none; }
+.btn.tinted svg { filter: none; }
+.btn.ghost { color: var(--accent-text); }
+
+/* Tab-Leiste: gewählter Tab in Akzentfarbe mit weichem Schein, ohne Fläche und Strich */
+.tabbar ul::before, .tabbar ul::after { display: none; }
+.tabbar a[aria-current='page'] { color: var(--accent-text); }
+.tabbar a[aria-current='page'] svg { color: var(--accent); filter: drop-shadow(0 0 7px rgb(var(--accent-rgb) / 0.55)); }
+
+/* Pillen, Abzeichen und Hinweise mit wenig Rahmen (das gestrichelte Modell-Abzeichen bleibt, es trennt Rechenmodelle sichtbar) */
+.delta { background: none; border-color: transparent; padding: 0; }
+.badge { border-color: transparent; background: rgba(255, 255, 255, 0.06); }
+.notice { border-color: transparent; box-shadow: none; line-height: 1.45; }
+.notice.warn { background: rgba(251, 191, 36, 0.07); border-color: rgba(251, 191, 36, 0.22); }
+.notice.warn b { color: var(--text); }
+.notice.info { background: rgb(var(--accent-rgb) / 0.06); }
+.chip[aria-pressed='true'], .chip.on { box-shadow: none; }
+
+/* Karten: feiner Rahmen, große Zahlen ohne Leuchten */
+.weight-hero::before { opacity: 0.5; }
+.phase-day .big { color: var(--text); text-shadow: none; }
+
+/* Menü: Marke unten, über dem Hinweis */
+.menu-foot { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: var(--sp-5); text-align: center; }
+.menu-brand { display: inline-flex; align-items: center; gap: 10px; opacity: 0.9; }
+.menu-brand img { height: 22px; width: auto; }
+.menu-brand .wordmark { font-size: 15px; }
+
+/* Hauptkarte auf Training, Ernährung und Protokoll: wie „Heute“, Beschriftung in Violett */
+.side-hero { --hue: var(--accent-alt); }
+.hero-gap { margin-top: 12px; }
+.hero-actions.one { grid-template-columns: minmax(0, 1fr); }
+.big-title .title-nav { gap: 0; margin-right: -10px; padding-bottom: 2px; }
+
+/* Untertitel als Knopf (Ernährung: zurück zu heute) */
+.caption-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.caption-btn:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 8px; }
+
+/* Training: Wochenkarte als Knopf, öffnet Sätze pro Muskel und Volumen */
+.week-card { display: block; width: 100%; text-align: left; cursor: pointer; padding: 14px 0 4px; font: inherit; }
+.week-card > .row { padding: 0 var(--sp-4); }
+.week-card .stat-row { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.3fr) minmax(0, 0.85fr); padding: 10px 0 12px; }
+.week-card .stat-row > span { display: block; padding: 0 12px; min-width: 0; }
+.week-card .stat-row > span:first-child { padding-left: var(--sp-4); }
+.week-card .stat-row > span + span { border-left: 1px solid var(--line); }
+.week-card .label, .week-card .stat-v { display: block; }
+
+/* Ernährung: Hauptkarte und Mahlzeiten in einer Karte */
+.food-hero .hero-dose { margin-top: 14px; }
+.food-hero .bar { margin-top: 14px; }
+.food-hero .macro-grid { margin-top: 16px; }
+.food-hero .seg, .food-hero > .btn { margin-top: 18px; }
+.meal-card > section + section { border-top: 1px solid var(--line); }
+.meal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 0 var(--sp-4); min-height: 48px; }
+.meal-head .meal-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meal-head .meal-name .num { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.meal-head .icon-btn { color: var(--accent-text); }
+.meal-item { min-height: 50px; padding-top: 6px; padding-bottom: 6px; }
+.meal-item + .meal-item, .meal-head + .meal-item { border-top: 1px solid var(--line-faint); }
+.meal-item .li-end { color: var(--text); font-weight: 600; }
+
+/* Listen: Datum hinter dem Titel leiser */
+.li-title > .muted { font-weight: 500; }
+
+/* Protokoll: Einträge als ruhige Liste, Phase mit Beschriftung statt Abzeichen */
+.entry-row { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px var(--sp-4); color: inherit; text-decoration: none; transition: background var(--dur-1); }
+.entry-row + .entry-row { border-top: 1px solid var(--line-faint); }
+.entry-row:hover { background: rgba(255, 255, 255, 0.025); }
+.entry-row:active { background: rgba(255, 255, 255, 0.05); }
+.entry-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.entry-name { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-sub { font-size: var(--fs-footnote); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-amt { flex: none; font-weight: 640; white-space: nowrap; }
+.entry-amt .unit { color: var(--muted); font-size: var(--fs-footnote); }
+.entry-row.is-ended { opacity: 0.72; }
+.phase-label { color: var(--accent-alt); }
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+  .phase-label, .side-hero .hero-top .caps { color: color-mix(in srgb, var(--accent-alt) 62%, var(--silver)); }
+}

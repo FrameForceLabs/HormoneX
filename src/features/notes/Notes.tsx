@@ -9,7 +9,7 @@ import { fmtLong } from '../../lib/date';
 import { Empty, PageTitle } from '../../ui/common';
 import { Icon } from '../../ui/Icon';
 import { Sheet } from '../../ui/Sheet';
-import { DateField, TextArea } from '../../ui/fields';
+import { DateField, TextArea, SearchField } from '../../ui/fields';
 import { useToast } from '../../ui/toast';
 import { deleteRows } from '../../db/actions';
 
@@ -26,11 +26,11 @@ export default function Notes() {
   return (
     <Page title="Notizen">
       <div className="stack loose">
-        <PageTitle sub="Freie Notizen mit Datum. Sie erscheinen auch in der Zeitachse." action={<button className="btn primary" onClick={() => setEdit('new')}><Icon name="plus" size={18} /> Notiz</button>}>Notizen</PageTitle>
+        <PageTitle action={<button className="btn tinted pill" onClick={() => setEdit('new')}><Icon name="plus" size={20} /> Notiz</button>}>Notizen</PageTitle>
         {notes && notes.length > 0 ? (
           <div className="field">
             <label htmlFor="note-q" className="sr-only">Notizen durchsuchen</label>
-            <input id="note-q" className="input" type="search" placeholder="Notizen durchsuchen" value={q} onChange={(e) => setQ(e.target.value)} />
+            <SearchField id="note-q" placeholder="Notizen durchsuchen" value={q} onChange={setQ} />
           </div>
         ) : null}
         {notes === undefined ? null : list.length === 0 ? (

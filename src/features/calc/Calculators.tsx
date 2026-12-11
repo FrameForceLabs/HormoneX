@@ -24,7 +24,7 @@ export default function Calculators() {
   return (
     <Page title="Rechner">
       <div className="stack loose">
-        <PageTitle sub="Jede Rechnung zeigt ihre Formel. Ergebnisse sind Schätzungen.">Rechner</PageTitle>
+        <PageTitle sub="Ergebnisse sind Schätzungen; jede Rechnung zeigt ihre Formel.">Rechner</PageTitle>
         <Chips label="Rechner wählen" scroll value={tab} onChange={(v) => setSp({ tab: v }, { replace: true })} options={TABS} />
         {tab === 'einheiten' ? <UnitCalc /> : tab === 'e1rm' ? <E1rmCalc /> : tab === 'scheiben' ? <PlateCalc /> : tab === 'ffmi' ? <FfmiCalc /> : <BmrCalc />}
       </div>

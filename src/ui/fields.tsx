@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
 import { parseNum, fmtNum } from '../lib/num';
+import { Icon } from './Icon';
 
 export function Field({ label, hint, error, children, htmlFor }: { label: ReactNode; hint?: ReactNode; error?: string | null; children: ReactNode; htmlFor?: string }) {
   return (
@@ -30,7 +31,8 @@ export function NumberInput({ value, onChange, unit, id, placeholder, decimals =
       onChange={(e) => { const t = e.target.value; setText(t); const n = parseNum(t); onChange(n === null ? null : integer ? Math.round(n) : n); }} />
   );
   if (!unit) return input;
-  return <div className="input-unit">{input}<span className="unit">{unit}</span></div>;
+  // Platz rechts richtet sich nach der Länge der Einheit (z. B. „nmol/L“), damit Zahl und Einheit nie überlappen
+  return <div className="input-unit" style={{ '--u': unit.length } as CSSProperties}>{input}<span className="unit">{unit}</span></div>;
 }
 
 export function NumField({ label, hint, error, ...rest }: { label: ReactNode; hint?: ReactNode; error?: string | null } & Parameters<typeof NumberInput>[0]) {
@@ -135,6 +137,16 @@ export function Chips<T extends string>({ value, onChange, options, label, scrol
   return (
     <div className={'chips' + (scroll ? ' scroll' : '')} role="group" aria-label={label}>
       {options.map((o) => <button key={o.value} type="button" className="chip" aria-pressed={value === o.value} onClick={() => onChange(o.value)}>{o.label}</button>)}
+    </div>
+  );
+}
+
+/** Suchfeld mit Lupe – das vertraute Zeichen für „Suchen“; die Tastatur zeigt „Suchen“ statt „Return“ */
+export function SearchField({ value, onChange, placeholder, ariaLabel, id, className }: { value: string; onChange: (v: string) => void; placeholder?: string; ariaLabel?: string; id?: string; className?: string }) {
+  return (
+    <div className={'search-field' + (className ? ' ' + className : '')}>
+      <Icon name="search" size={18} />
+      <input id={id} className="input" type="search" enterKeyHint="search" autoComplete="off" placeholder={placeholder} value={value} onChange={(e) => onChange(e.target.value)} aria-label={ariaLabel} />
     </div>
   );
 }

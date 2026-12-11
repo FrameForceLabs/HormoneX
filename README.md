@@ -21,7 +21,7 @@ npm run preview   # Build lokal ansehen (http://localhost:4173)
 
 ```bash
 npm test          # Vitest: Rechenlogik, Datum/Zeitumstellung, Einheiten, Datenbank, Migrationen, Backup, Import, Apple Health, Gerätewechsel
-npm run e2e       # Playwright: Hauptabläufe bei 390 × 844, Gerätewechsel iPhone ↔ iPad (vorher npm run build)
+npm run e2e       # Playwright: Hauptabläufe bei 390 × 844, Gesten, Gerätewechsel iPhone ↔ iPad (vorher npm run build)
 ```
 
 ## Veröffentlichen und aufs iPhone bringen
@@ -30,7 +30,7 @@ Bei jedem Push prüft der Workflow `.github/workflows/pages.yml` alles (Typprüf
 End-to-End-Tests). Nur bei einem Push auf `main` veröffentlicht er die App danach auf GitHub Pages:
 **https://frameforcelabs.github.io/HormoneX/**
 
-Gespeicherte Stände: Branch `v1` (Version 1.0.0), Branch `v2` (Version 2.0.0), Branch `v3` (Version 3.0.0), Branch `v4` (Version 4.0.0, neues Design) und Branch `v5` (Version 5.0.0, Muskelfigur aus Bildern).
+Gespeicherte Stände: Branch `v1` (Version 1.0.0), Branch `v2` (Version 2.0.0), Branch `v3` (Version 3.0.0), Branch `v4` (Version 4.0.0, neues Design), Branch `v5` (Version 5.0.0, Muskelfigur aus Bildern) und Branch `v6` (Version 6.0.0, aufgeräumtes Design in Weiß mit Gesten).
 
 Einmalig nötig: unter *Settings → Pages* als Quelle „GitHub Actions“ wählen.
 
@@ -91,10 +91,25 @@ Grenzen: Es gibt keinen automatischen Abgleich, du tippst auf beiden Geräten. H
 gemacht, nimm „Neue Einträge ergänzen“; Änderungen und Löschungen kommen dann nicht mit. HormoneX speichert nicht, wann
 ein einzelner Eintrag geändert wurde, und kann deshalb bei zwei geänderten Fassungen nicht entscheiden, welche neuer ist.
 
+## Bedienung (ab Version 6)
+
+Jede Hauptseite zeigt oben einen großen Titel, darunter eine Hauptkarte und einzeilige Zeilen. Details öffnen sich beim
+Antippen. Dazu gibt es Gesten; jede hat auch einen Knopf:
+
+- Einnahme auf „Heute“ nach rechts wischen: genommen. Nach links: ausgelassen. Beides mit „Rückgängig“.
+- Ein Blatt nach unten ziehen: es schließt.
+- Am Seitenanfang nach unten ziehen: HormoneX sucht nach einer neuen Version.
+- Seitlich wischen: in Ernährung den Tag wechseln, in Gesundheit den Bereich, im Kalender den Monat, im Protokoll die Woche.
+
+Die Einstellungen sind eine Liste wie auf dem iPhone; jeder Punkt hat eine eigene Seite. Die App dreht sich auch ins
+Querformat.
+
 ## Design
 
-Dunkles Design „Neon Noir“ mit Glas, Neon-Cyan und Federbewegungen, angelehnt an native iOS-Apps. Farben, Schrift, Abstände,
-Bewegung, Kontrastwerte und die bewussten Abweichungen von der Vorlage stehen in [`DESIGN.md`](DESIGN.md).
+Dunkles Design „Noir“ mit Glas, sanftem Leuchten und Federbewegungen, angelehnt an native iOS-Apps. Seit Version 6 ist der
+Akzent Weiß („Graphit“); bis Version 5 war er Neon-Cyan. Alle Akzentfarben kommen aus `src/styles/tokens.css`. Farben,
+Schrift, Abstände, Bewegung, Gesten, Kontrastwerte und die bewussten Abweichungen von der Vorlage stehen in
+[`DESIGN.md`](DESIGN.md).
 
 ## Datenschutz
 
@@ -118,9 +133,9 @@ Bewegung, Kontrastwerte und die bewussten Abweichungen von der Vorlage stehen in
 | `src/lib/health/` | Apple-Health-Brücke: App-Links, Kurzbefehl-Links, Leser für Kurzbefehl-Text und Health-Export (ZIP/XML), Abgleich |
 | `src/db/` | Dexie-Datenbank mit versioniertem Schema, Typen, Aktionen mit Rückgängig |
 | `src/features/` | Seiten: Heute, Protokoll, Gesundheit (Körper, Befinden, Labor, Fotos), Training, Ernährung, Zeitachse, Kalender, Notizen, Rechner, Apple Health & Apps, Daten mit „Anderes Gerät“, Bericht, Einstellungen, Hilfe |
-| `src/ui/` | Bausteine: Felder, Sheets, Toasts, SVG-Charts, Icons, Ring, Verlauf, Spritze, Figur (`viz.tsx`, `anatomy/`) |
+| `src/ui/` | Bausteine: Felder, Sheets, Toasts, SVG-Charts, Icons, Ring, Verlauf, Spritze, Figur (`viz.tsx`, `anatomy/`), Gesten (`gestures.tsx`) |
 | `public/anatomy/` | die acht Bilder der Muskelfigur für die Injektionsstellen (vom Auftraggeber selbst erstellt, unverändert als verlustfreies WebP) |
-| `src/styles/` | Design-Tokens (`tokens.css`), Bausteine (`app.css`), Screens (`screens.css`) – erklärt in [`DESIGN.md`](DESIGN.md) |
+| `src/styles/` | Design-Tokens (`tokens.css`), Bausteine (`app.css`), Screens (`screens.css`), aufgeräumtes Layout ab Version 6 (`calm.css`) – erklärt in [`DESIGN.md`](DESIGN.md) |
 | `e2e/` | Playwright-Tests und Testdaten |
 | `scripts/` | Erzeugung der App-Icons aus dem Logo |
 

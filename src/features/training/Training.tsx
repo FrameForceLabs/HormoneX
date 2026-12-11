@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Page } from '../shell/Page';
 import { db } from '../../db/db';
-import { Empty, LinkRow, PageTitle, SectionHead } from '../../ui/common';
+import { LinkRow, PageTitle, SectionHead } from '../../ui/common';
 import { Icon } from '../../ui/Icon';
 import { useGuard, useSettings, useToday } from '../../lib/hooks';
 import { addDays, fmtShort, fmtWdShort, startOfWeek } from '../../lib/date';
@@ -33,6 +33,8 @@ export default function Training() {
     sets: await db.sets.toArray(), cardio: await db.cardio.orderBy('date').reverse().toArray()
   }), []);
   const [startOpen, setStartOpen] = useState(false);
+  const [weekOpen, setWeekOpen] = useState(false);
+  const [allHistory, setAllHistory] = useState(false);
   const [cardio, setCardio] = useState<Cardio | 'new' | null>(null);
   useEffect(() => { if (sp.get('start') === '1') { setStartOpen(true); setSp({}, { replace: true }); } }, [sp, setSp]);
 
@@ -73,68 +75,72 @@ export default function Training() {
   return (
     <Page title="Training">
       <div className="stack loose">
-        <PageTitle action={active ? <Link className="btn primary" to={`/training/workout/${active.id}`}><Icon name="play" size={18} /> Fortsetzen</Link> : <button className="btn primary" onClick={() => setStartOpen(true)}><Icon name="play" size={18} /> Training starten</button>}>Training</PageTitle>
+        <PageTitle large>Training</PageTitle>
 
+        {/* Hauptkarte: genau eine Hauptaktion (fortsetzen, nächsten Plantag starten oder auswählen) */}
         {active ? (
-          <Link to={`/training/workout/${active.id}`} className="card li" style={{ padding: 16 }}>
-            <Icon name="timer" className="accent" />
-            <div className="li-main"><div className="li-title">{active.name} läuft</div><div className="li-sub">gestartet {new Date(active.startedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr · übersteht Neuladen</div></div>
-            <Icon name="chevR" size={18} className="muted" />
-          </Link>
+          <article className="hero card side-hero">
+            <div className="hero-top"><span className="caps">Läuft · seit {new Date(active.startedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr</span></div>
+            <div className="hero-name hero-gap">{active.name}</div>
+            <div className="hero-actions one">
+              <Link className="btn primary hero-cta" to={`/training/workout/${active.id}`}><Icon name="play" size={18} /> Fortsetzen</Link>
+            </div>
+          </article>
         ) : next ? (
-          <div className="card row between">
-            <div><div className="caps">Als Nächstes</div><div className="mid">{next.day.name}</div><div className="small muted">{next.plan.name} · {next.day.exercises.length} Übungen</div></div>
-            <button className="btn primary" onClick={() => void go(next.plan, next.day.id)}><Icon name="play" size={18} /> Start</button>
-          </div>
-        ) : null}
+          <article className="hero card side-hero">
+            <div className="hero-top"><span className="caps">Als Nächstes</span><span className="hero-time num">{next.day.exercises.length} Übungen</span></div>
+            <div className="hero-name hero-gap">{next.day.name}<span className="muted"> · {next.plan.name}</span></div>
+            <div className="hero-actions">
+              <button className="btn primary hero-cta" aria-label={`Starten: ${next.day.name}`} onClick={() => void go(next.plan, next.day.id)}><Icon name="play" size={18} /> Starten</button>
+              <button className="btn" aria-label="Anderes Training starten" onClick={() => setStartOpen(true)}>Andere</button>
+            </div>
+          </article>
+        ) : (
+          <article className="hero card side-hero">
+            <div className="hero-top"><span className="caps">{plans.length ? 'Kein Plantag offen' : 'Ohne Plan'}</span></div>
+            <div className="hero-name hero-gap">Freies Training</div>
+            <div className="hero-actions one">
+              <button className="btn primary hero-cta" onClick={() => setStartOpen(true)}><Icon name="play" size={18} /> Training starten</button>
+            </div>
+          </article>
+        )}
 
-        <section className="section">
-          <SectionHead title="Diese Woche" />
-          <div className="kpis">
-            <div className="kpi"><div className="label">Trainings</div><div className="mid num">{weekWorkouts.length}</div></div>
-            <div className="kpi"><div className="label">Volumen</div><div className="mid num">{fmtKg(volume(weekSets), s, 0)}</div></div>
-            <div className="kpi"><div className="label">Arbeitssätze</div><div className="mid num">{weekSets.filter((x) => x.done && x.type !== 'aufwaermen').length}</div></div>
-          </div>
-          {perMuscle.length ? (
-            <div className="card stack tight">
-              <div className="caps">Sätze pro Muskel</div>
-              {perMuscle.map(([m, n]) => (
-                <div key={m} className="row" style={{ gap: 12 }}>
-                  <span style={{ width: 96, flex: 'none' }} className="small">{m}</span>
-                  <div className="bar grow"><i style={{ width: `${Math.min(100, (n / Math.max(...perMuscle.map((x) => x[1]))) * 100)}%` }} /></div>
-                  <span className="num small" style={{ width: 36, textAlign: 'right' }}>{fmtNum(n, 1)}</span>
-                </div>
-              ))}
-              <p className="xs muted">Erledigte Arbeits- und Dropsätze; Hauptmuskel zählt 1, Nebenmuskeln 0,5.</p>
-            </div>
-          ) : null}
-          {workouts.some((w) => w.status === 'fertig') ? (
-            <div className="card">
-              <div className="caps">Volumen je Woche</div>
-              <BarChart ariaLabel="Trainingsvolumen der letzten 8 Wochen" bars={weeklyVolume} fmtY={(n) => fmtNum(n / 1000, 0) + ' t'} fmtX={(x) => fmtShort(x)} />
-            </div>
-          ) : null}
-        </section>
+        <button className="card week-card" onClick={() => setWeekOpen(true)}>
+          <span className="row between"><span className="caps">Diese Woche</span><Icon name="chevR" size={18} className="muted" /></span>
+          <span className="stat-row">
+            <span><span className="label">Trainings</span><span className="stat-v num">{weekWorkouts.length}</span></span>
+            <span><span className="label">Volumen</span><span className="stat-v num">{fmtKg(volume(weekSets), s, 0)}</span></span>
+            <span><span className="label">Sätze</span><span className="stat-v num">{weekSets.filter((x) => x.done && x.type !== 'aufwaermen').length}</span></span>
+          </span>
+        </button>
 
         <section className="section">
           <SectionHead title="Pläne" action={<Link className="btn ghost sm" to="/training/plan/neu"><Icon name="plus" size={18} /> Plan</Link>} />
           {plans.length ? (
-            <ul className="list">{plans.map((p) => <li key={p.id}><LinkRow to={`/training/plan/${p.id}`} title={p.name} sub={p.days.map((x) => x.name).join(' · ') || 'ohne Tage'} /></li>)}</ul>
+            <ul className="list">{plans.map((p) => <li key={p.id}><LinkRow to={`/training/plan/${p.id}`} title={p.name} end={<span className="small muted num">{p.days.length} {p.days.length === 1 ? 'Tag' : 'Tage'}</span>} /></li>)}</ul>
           ) : (
-            <Empty text="Noch kein Plan. Lege einen eigenen an oder starte mit einer editierbaren Push/Pull/Beine-Vorlage." action={<div className="btn-row"><button className="btn" onClick={() => void createTemplate()}>PPL-Vorlage</button><Link className="btn primary" to="/training/plan/neu">Eigener Plan</Link></div>} />
+            <div className="card inline-empty">
+              <span className="muted">Noch kein Plan</span>
+              <span className="btn-row"><button className="btn sm" onClick={() => void createTemplate()}>PPL-Vorlage</button><Link className="btn sm" to="/training/plan/neu">Eigener Plan</Link></span>
+            </div>
           )}
         </section>
 
         <section className="section">
           <SectionHead title="Verlauf" />
           {workouts.filter((w) => w.status === 'fertig').length ? (
-            <ul className="list">
-              {workouts.filter((w) => w.status === 'fertig').slice(0, 20).map((w) => {
-                const st = (d?.sets ?? []).filter((x) => x.workoutId === w.id);
-                return <li key={w.id}><LinkRow to={`/training/workout/${w.id}`} title={w.name} sub={`${fmtWdShort(w.date)} · ${st.filter((x) => x.done).length} Sätze${w.endedAt ? ` · ${Math.round((w.endedAt - w.startedAt) / 60000)} min` : ''}`} end={<span className="num small">{fmtKg(volume(st), s, 0)}</span>} /></li>;
-              })}
-            </ul>
-          ) : <p className="small muted">Abgeschlossene Trainings erscheinen hier.</p>}
+            <>
+              <ul className="list">
+                {workouts.filter((w) => w.status === 'fertig').slice(0, allHistory ? 20 : 5).map((w) => {
+                  const st = (d?.sets ?? []).filter((x) => x.workoutId === w.id);
+                  return <li key={w.id}><LinkRow to={`/training/workout/${w.id}`} title={<>{w.name}<span className="muted"> · {fmtWdShort(w.date)}</span></>} end={<span className="num small">{fmtKg(volume(st), s, 0)}</span>} /></li>;
+                })}
+              </ul>
+              {!allHistory && workouts.filter((w) => w.status === 'fertig').length > 5 ? (
+                <button className="card more-row" onClick={() => setAllHistory(true)}><span>Mehr anzeigen</span><Icon name="chevR" size={18} /></button>
+              ) : null}
+            </>
+          ) : <p className="small muted">Noch keine abgeschlossenen Trainings.</p>}
         </section>
 
         <section className="section">
@@ -142,19 +148,45 @@ export default function Training() {
           {d?.cardio.length ? (
             <ul className="list">
               {d.cardio.slice(0, 10).map((c) => (
-                <li key={c.id}><button className="li" onClick={() => setCardio(c)}><Icon name="run" className="silver" /><div className="li-main"><div className="li-title">{c.kind}</div><div className="li-sub">{fmtWdShort(c.date)}{c.distanceKm ? ` · ${fmtNum(c.distanceKm, 2)} km` : ''}{c.avgHr ? ` · Ø ${c.avgHr} bpm` : ''}</div></div><div className="li-end num">{c.minutes} min</div></button></li>
+                <li key={c.id}><button className="li" onClick={() => setCardio(c)}><Icon name="run" className="silver" /><div className="li-main"><div className="li-title">{c.kind}<span className="muted"> · {fmtWdShort(c.date)}</span></div></div><div className="li-end num">{c.minutes} min</div></button></li>
               ))}
             </ul>
-          ) : <p className="small muted">Ausdauereinheiten mit Dauer, Strecke und Puls erfassen.</p>}
+          ) : <p className="small muted">Noch kein Cardio.</p>}
         </section>
 
         <HealthWorkoutsSection />
 
         <ul className="list">
-          <li><LinkRow to="/training/uebungen" icon="trophy" title="Übungen und Rekorde" sub="Über 100 Übungen, eigene Übungen, e1RM-Verlauf" /></li>
+          <li><LinkRow to="/training/uebungen" icon="trophy" title="Übungen und Rekorde" /></li>
           <li><LinkRow to="/rechner?tab=scheiben" icon="calc" title="Scheibenrechner" /></li>
         </ul>
       </div>
+
+      {weekOpen ? (
+        <Sheet title="Diese Woche" onClose={() => setWeekOpen(false)}>
+          <div className="stack">
+            {perMuscle.length ? (
+              <div className="card stack tight">
+                <div className="row between"><span className="caps">Sätze pro Muskel</span><span className="xs subtle">Nebenmuskeln zählen ½</span></div>
+                {perMuscle.map(([m, n]) => (
+                  <div key={m} className="row" style={{ gap: 12 }}>
+                    <span style={{ width: 96, flex: 'none' }} className="small">{m}</span>
+                    <div className="bar grow"><i style={{ width: `${Math.min(100, (n / Math.max(...perMuscle.map((x) => x[1]))) * 100)}%` }} /></div>
+                    <span className="num small" style={{ width: 36, textAlign: 'right' }}>{fmtNum(n, 1)}</span>
+                  </div>
+                ))}
+              </div>
+            ) : <p className="small muted">In dieser Woche noch keine Sätze.</p>}
+            {workouts.some((w) => w.status === 'fertig') ? (
+              <div className="card">
+                <div className="caps">Volumen je Woche</div>
+                <BarChart ariaLabel="Trainingsvolumen der letzten 8 Wochen" bars={weeklyVolume} fmtY={(n) => fmtNum(n / 1000, 0) + ' t'} fmtX={(x) => fmtShort(x)} />
+              </div>
+            ) : null}
+          </div>
+        </Sheet>
+      ) : null}
+
 
       {startOpen ? (
         <Sheet title="Training starten" onClose={() => setStartOpen(false)}>

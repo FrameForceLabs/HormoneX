@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Sheet } from '../../ui/Sheet';
-import { Field, NumField, SelectField, TextField } from '../../ui/fields';
+import { Field, NumField, SelectField, TextField, SearchField } from '../../ui/fields';
 import { useGuard } from '../../lib/hooks';
 import { useToast } from '../../ui/toast';
 import { db } from '../../db/db';
@@ -71,7 +71,7 @@ export function LabValueForm({ panelId, existing, presetKey, onClose }: { panelI
             </div>
           ) : (
             <>
-              <input className="input" placeholder="Suchen, z. B. Testosteron, HDL, TSH" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Marker suchen" />
+              <SearchField placeholder="Suchen, z. B. Testosteron, HDL, TSH" value={q} onChange={setQ} ariaLabel="Marker suchen" />
               <div className="list" style={{ maxHeight: 220, overflowY: 'auto' }}>
                 {filtered.map((m) => (
                   <button key={m.id} className="li" style={{ minHeight: 44 }} onClick={() => { setMarkerId(m.id); setUnit(m.units[0]!.unit); setQ(''); }}>

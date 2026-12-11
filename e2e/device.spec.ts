@@ -130,7 +130,7 @@ test('Neues iPad ohne Einträge: „Genau diesen Stand übernehmen“ ist vorges
   await onboard(A.page);
   await seed(A.page);
   const lb = (page: Page) => page.getByRole('group', { name: 'Gewichtseinheit' }).getByRole('button', { name: 'lb' });
-  await A.page.goto('/#/einstellungen');
+  await A.page.goto('/#/einstellungen/einheiten');
   await lb(A.page).click();
   await expect(lb(A.page)).toHaveAttribute('aria-pressed', 'true');
   const file = await saveForOther(A.page, true);
@@ -153,7 +153,7 @@ test('Neues iPad ohne Einträge: „Genau diesen Stand übernehmen“ ist vorges
   await expect(B.page.getByRole('dialog')).toHaveCount(0);
   await expect(devBtn(B.page)).toHaveAccessibleName('Anderes Gerät'); // gleicher Stand → kein Punkt
 
-  await B.page.goto('/#/einstellungen');
+  await B.page.goto('/#/einstellungen/einheiten');
   await expect(lb(B.page)).toHaveAttribute('aria-pressed', 'true');
   await B.page.goto('/#/notizen');
   await expect(B.page.getByText('Gut geschlafen, Training lief stark.')).toBeVisible();

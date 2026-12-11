@@ -9,7 +9,7 @@ import { Sheet } from '../../ui/Sheet';
 import { FoodEditor } from './AddFood';
 import { useToast } from '../../ui/toast';
 import { fmtNum, round } from '../../lib/num';
-import { NumField, NumberInput, TextField } from '../../ui/fields';
+import { NumField, NumberInput, TextField, SearchField } from '../../ui/fields';
 import { uid } from '../../lib/id';
 import { useGuard } from '../../lib/hooks';
 import { sumMacros } from '../../lib/nutrition';
@@ -18,6 +18,7 @@ export default function Foods() {
   const foods = useLiveQuery(() => db.foods.orderBy('name').toArray(), []) ?? [];
   const recipes = useLiveQuery(() => db.recipes.toArray(), []) ?? [];
   const [q, setQ] = useState('');
+  const [pop, setPop] = useState<string | null>(null);
   const [edit, setEdit] = useState<Food | 'new' | null>(null);
   const [recipe, setRecipe] = useState<Recipe | 'new' | null>(null);
   const toast = useToast();
@@ -25,7 +26,7 @@ export default function Foods() {
   return (
     <Page title="Lebensmittel" back="/ernaehrung">
       <div className="stack loose">
-        <PageTitle action={<button className="btn primary" onClick={() => setEdit('new')}><Icon name="plus" /> Lebensmittel</button>}>Lebensmittel und Rezepte</PageTitle>
+        <PageTitle action={<button className="btn tinted pill" onClick={() => setEdit('new')}><Icon name="plus" size={20} /> Lebensmittel</button>}>Lebensmittel und Rezepte</PageTitle>
         <section className="section">
           <SectionHead title="Rezepte" action={<button className="btn ghost sm" onClick={() => setRecipe('new')}><Icon name="plus" size={18} /> Rezept</button>} />
           {recipes.length ? (
@@ -34,12 +35,12 @@ export default function Foods() {
         </section>
         <section className="section">
           <SectionHead title="Lebensmittel" />
-          <input className="input" placeholder="Suchen" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Lebensmittel suchen" />
+          <SearchField placeholder="Suchen" value={q} onChange={setQ} ariaLabel="Lebensmittel suchen" />
           {list.length ? (
             <ul className="list">
               {list.map((f) => (
                 <li key={f.id} className="li li-static">
-                  <button className="icon-btn" aria-label={f.favorite ? `${f.name} nicht mehr Favorit` : `${f.name} als Favorit`} aria-pressed={f.favorite} onClick={() => void db.foods.update(f.id, { favorite: !f.favorite })}><Icon name="star" size={20} className={f.favorite ? 'warn' : 'muted'} /></button>
+                  <button className={'icon-btn' + (pop === f.id ? ' pop' : '')} aria-label={f.favorite ? `${f.name} nicht mehr Favorit` : `${f.name} als Favorit`} aria-pressed={f.favorite} onClick={() => { setPop(f.favorite ? null : f.id); void db.foods.update(f.id, { favorite: !f.favorite }); }}><Icon name="star" size={20} className={f.favorite ? 'warn' : 'muted'} /></button>
                   <button className="li-main" style={{ background: 'none', border: 0, color: 'inherit', textAlign: 'left', cursor: 'pointer', padding: 0 }} onClick={() => setEdit(f)}>
                     <div className="li-title">{f.name}</div><div className="li-sub">{f.brand ? `${f.brand} · ` : ''}{fmtNum(f.per100.kcal, 0)} kcal · E {fmtNum(f.per100.protein, 1)} · K {fmtNum(f.per100.carbs, 1)} · F {fmtNum(f.per100.fat, 1)}{f.source === 'openfoodfacts' ? ' · Open Food Facts' : ''}</div>
                   </button>

@@ -129,8 +129,10 @@ test.describe('auf dem iPhone', () => {
     await setUpShortcut(page, 'HX Blutdruck');
     await page.locator('summary', { hasText: 'Kurzbefehl „HX Blutzucker“' }).click();
     await page.getByText('„HX Blutzucker“ ist eingerichtet').click();
-    await page.goto('/#/einstellungen');
+    await page.goto('/#/einstellungen/einheiten');
     await page.getByRole('group', { name: 'Blutzuckereinheit' }).getByRole('button', { name: 'mmol/L' }).click();
+    await page.getByRole('button', { name: 'Zurück' }).click();
+    await expect(page).toHaveURL(/#\/einstellungen$/);
     await expect(page.getByText('3 von 4 Kurzbefehlen eingerichtet')).toHaveCount(0);
     await expect(page.getByText('2 von 4 Kurzbefehlen eingerichtet')).toBeVisible();
 
@@ -175,7 +177,7 @@ test('Blutzucker: Eingabe mit Messzeitpunkt, Anzeige in mg/dL oder mmol/L', asyn
   await expect(page.locator('main li')).toContainText('mg/dL');
   await expect(page.locator('main li')).toContainText('nüchtern');
 
-  await page.goto('/#/einstellungen');
+  await page.goto('/#/einstellungen/einheiten');
   await page.getByRole('group', { name: 'Blutzuckereinheit' }).getByRole('button', { name: 'mmol/L' }).click();
   await page.goto('/#/gesundheit/koerper?typ=glucose');
   await expect(page.getByRole('heading', { name: /Blutzucker/ })).toContainText('mmol/L');

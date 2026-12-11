@@ -121,3 +121,34 @@ test('Ernährung: eigenes Lebensmittel zur Mahlzeit', async ({ page }) => {
   await expect(page.getByText('126 kcal').first()).toBeVisible();
   expect(errs).toEqual([]);
 });
+
+test('Einstellungen: Liste zeigt den aktuellen Wert, die Unterseite ändert ihn, Zurück führt zur Liste', async ({ page }) => {
+  const errs = watchConsole(page);
+  await onboard(page);
+  await page.goto('/#/einstellungen');
+  const row = (name: string) => page.getByRole('link', { name: new RegExp('^' + name) });
+  await expect(row('Einheiten')).toContainText('kg · cm · mg/dL');
+  await expect(row('Profil')).toContainText('Jahrgang 1994 · 180 cm');
+  await expect(row('Bereiche')).toContainText('9 von 9 eingeblendet');
+
+  await row('Einheiten').click();
+  await expect(page).toHaveURL(/#\/einstellungen\/einheiten$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Einheiten' })).toBeVisible();
+  await page.getByRole('group', { name: 'Gewichtseinheit' }).getByRole('button', { name: 'lb' }).click();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page).toHaveURL(/#\/einstellungen$/);
+  await expect(row('Einheiten')).toContainText('lb · cm · mg/dL');
+
+  // Ausgeblendeter Bereich: Wert in der Liste und Tab-Leiste passen sich an, Daten bleiben
+  await row('Bereiche').click();
+  await page.locator('.switch-row', { hasText: 'Ernährung' }).locator('label').click();
+  await expect(page.getByRole('switch', { name: 'Ernährung' })).not.toBeChecked();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(row('Bereiche')).toContainText('8 von 9 eingeblendet');
+  await expect(page.getByRole('navigation', { name: 'Tabs' }).getByRole('link', { name: 'Ernährung' })).toHaveCount(0);
+
+  // Unbekannte Unterseite führt zur Liste zurück
+  await page.goto('/#/einstellungen/gibt-es-nicht');
+  await expect(page).toHaveURL(/#\/einstellungen$/);
+  expect(errs).toEqual([]);
+});

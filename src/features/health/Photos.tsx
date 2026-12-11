@@ -7,6 +7,7 @@ import { useGuard, useObjectUrl, useSettings, useToday } from '../../lib/hooks';
 import { updateSettings } from '../../db/settings';
 import { Icon } from '../../ui/Icon';
 import { Empty } from '../../ui/common';
+import { C } from '../../ui/tokens';
 import { Sheet } from '../../ui/Sheet';
 import { Chips, DateField, Switch, TextField } from '../../ui/fields';
 import { useToast } from '../../ui/toast';
@@ -71,7 +72,7 @@ export function PhotosTab() {
           </div>
         </div>
         <div className="btn-row lab-actions">
-          <button className="btn primary" onClick={() => setSheet('camera')}><Icon name="camera" /> Foto aufnehmen</button>
+          <button className="btn tinted" onClick={() => setSheet('camera')}><Icon name="camera" size={20} /> Foto aufnehmen</button>
           <button className="btn" onClick={() => setSheet('add')}><Icon name="image" /> Aus Mediathek</button>
         </div>
         <div className="photo-privacy">
@@ -219,7 +220,7 @@ function CameraSheet({ last, onClose }: { last: Photo[]; onClose: () => void }) 
             <video ref={videoRef} playsInline muted style={{ transform: facing === 'user' ? 'scaleX(-1)' : undefined }} />
             {ghostUrl ? <img className="ghost" src={ghostUrl} alt="" /> : null}
             <svg className="guides" viewBox="0 0 300 400" preserveAspectRatio="none" aria-hidden="true">
-              <g stroke="#00E5FF" strokeOpacity="0.7" strokeWidth="1" strokeDasharray="4 4" fill="none">
+              <g style={{ stroke: C.accent }} strokeOpacity="0.7" strokeWidth="1" strokeDasharray="4 4" fill="none">
                 <line x1="150" y1="0" x2="150" y2="400" />
                 <line x1="0" y1="70" x2="300" y2="70" />
                 <line x1="0" y1="120" x2="300" y2="120" />
@@ -227,7 +228,7 @@ function CameraSheet({ last, onClose }: { last: Photo[]; onClose: () => void }) 
                 <line x1="0" y1="310" x2="300" y2="310" />
                 <ellipse cx="150" cy="44" rx="26" ry="32" />
               </g>
-              <g fill="#00E5FF" fillOpacity="0.85" fontSize="10" fontFamily="sans-serif">
+              <g style={{ fill: C.accent }} fillOpacity="0.85" fontSize="10" fontFamily="sans-serif">
                 <text x="4" y="66">Kinn</text><text x="4" y="116">Schultern</text><text x="4" y="211">Hüfte</text><text x="4" y="306">Knie</text>
               </g>
             </svg>

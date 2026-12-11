@@ -13,6 +13,7 @@ import { volume } from '../../lib/training';
 import { Chips } from '../../ui/fields';
 import { DaySheet } from './DaySheet';
 import { PageTitle } from '../../ui/common';
+import { C } from '../../ui/tokens';
 
 type Zoom = '4w' | '3m' | '6m' | '1y' | 'all';
 type Lane = 'phasen' | 'dosis' | 'labor' | 'gewicht' | 'volumen' | 'kalorien' | 'befinden';
@@ -20,7 +21,7 @@ const LANES: { id: Lane; label: string; h: number }[] = [
   { id: 'phasen', label: 'Phasen', h: 30 }, { id: 'dosis', label: 'Einnahmen & Änderungen', h: 34 }, { id: 'labor', label: 'Bluttests', h: 26 },
   { id: 'gewicht', label: 'Gewicht', h: 72 }, { id: 'volumen', label: 'Trainings\u00ADvolumen', h: 48 }, { id: 'kalorien', label: 'Kalorien', h: 48 }, { id: 'befinden', label: 'Befinden (Stimmung)', h: 44 }
 ];
-const PHASE_COLOR: Record<string, string> = { TRT: '#2B8CFF', Blast: '#00E5FF', Cruise: '#00B8D4', Pause: '#52525B', Supplements: '#A78BFA' };
+const PHASE_COLOR: Record<string, string> = { TRT: C.accent2, Blast: C.accent, Cruise: C.accentDeep, Pause: '#52525B', Supplements: C.accentAlt };
 
 /** Zeitachse: Phasen, Dosisänderungen, Bluttests, Gewicht, Volumen, Kalorien und Befinden untereinander */
 export default function Timeline() {
@@ -75,7 +76,7 @@ export default function Timeline() {
         for (const p of proto.phases) {
           const a = Math.max(0, x(p.start)); const b = Math.min(W, x(p.end ?? to) + px);
           if (b <= 0 || a >= W) continue;
-          out.push(<g key={p.id}><rect x={a} y={top + 4} width={Math.max(2, b - a)} height={h - 8} rx={4} fill={PHASE_COLOR[p.type] ?? '#52525B'} fillOpacity={0.55} /><text x={a + 4} y={top + h / 2 + 4} style={{ fill: '#F5F5F7', fontSize: 11 }}>{b - a > 50 && p.name.trim().toLowerCase() !== p.type.toLowerCase() ? `${p.type}: ${p.name}` : p.name || p.type}</text></g>);
+          out.push(<g key={p.id}><rect x={a} y={top + 4} width={Math.max(2, b - a)} height={h - 8} rx={4} style={{ fill: PHASE_COLOR[p.type] ?? '#52525B' }} fillOpacity={0.55} /><text x={a + 4} y={top + h / 2 + 4} style={{ fill: '#F5F5F7', fontSize: 11 }}>{b - a > 50 && p.name.trim().toLowerCase() !== p.type.toLowerCase() ? `${p.type}: ${p.name}` : p.name || p.type}</text></g>);
         }
       }
       if (l.id === 'dosis') {
@@ -90,7 +91,7 @@ export default function Timeline() {
         for (const v of proto.versions) {
           if (v.validFrom < from || v.validFrom > to) continue;
           const e = proto.entries.find((en) => en.id === v.entryId);
-          out.push(<g key={v.id}><path d={`M${x(v.validFrom) + px / 2},${top + 3} l5,8 l-10,0 z`} fill="#00E5FF" /><title>{`${e?.name ?? ''}: ${fmtNum(v.dose, 3)} ${v.unit} ab ${fmtShort(v.validFrom)}`}</title></g>);
+          out.push(<g key={v.id}><path d={`M${x(v.validFrom) + px / 2},${top + 3} l5,8 l-10,0 z`} style={{ fill: C.accent }} /><title>{`${e?.name ?? ''}: ${fmtNum(v.dose, 3)} ${v.unit} ab ${fmtShort(v.validFrom)}`}</title></g>);
         }
       }
       if (l.id === 'labor') {
@@ -107,8 +108,8 @@ export default function Timeline() {
           const lo = Math.min(...vals) - 0.5; const hi = Math.max(...vals) + 0.5;
           const yy = (v: number) => top + h - 6 - ((v - lo) / (hi - lo)) * (h - 18);
           const path = ws.map((w, i) => `${i ? 'L' : 'M'}${(x(w.date) + px / 2).toFixed(1)},${yy(vals[i]!).toFixed(1)}`).join('');
-          out.push(<path key="wl" d={path} fill="none" stroke="#00E5FF" strokeWidth={1.8} />);
-          ws.forEach((w, i) => out.push(<circle key={'w' + w.id} cx={x(w.date) + px / 2} cy={yy(vals[i]!)} r={2.2} fill="#00E5FF" />));
+          out.push(<path key="wl" d={path} fill="none" style={{ stroke: C.accent }} strokeWidth={1.8} />);
+          ws.forEach((w, i) => out.push(<circle key={'w' + w.id} cx={x(w.date) + px / 2} cy={yy(vals[i]!)} r={2.2} style={{ fill: C.accent }} />));
           out.push(<text key="wmax" x={4} y={top + 11} style={{ fontSize: 10, fill: '#8E8E96' }}>{fmtNum(hi - 0.5, 1)} {s.units.weight}</text>);
           out.push(<text key="wmin" x={4} y={top + h - 3} style={{ fontSize: 10, fill: '#8E8E96' }}>{fmtNum(lo + 0.5, 1)}</text>);
         }
@@ -123,13 +124,13 @@ export default function Timeline() {
         const max = Math.max(1, ...byDate.values());
         for (const [date, v] of byDate) {
           const bh = Math.max(2, (v / max) * (h - 8));
-          out.push(<rect key={l.id + date} x={x(date) + px * 0.15} y={top + h - 4 - bh} width={Math.max(1.5, px * 0.7)} height={bh} rx={1.5} fill={l.id === 'volumen' ? '#00E5FF' : '#D4D4D8'} fillOpacity={0.8}><title>{fmtShort(date)}: {fmtNum(v, 0)} {l.id === 'volumen' ? 'kg Volumen' : 'kcal'}</title></rect>);
+          out.push(<rect key={l.id + date} x={x(date) + px * 0.15} y={top + h - 4 - bh} width={Math.max(1.5, px * 0.7)} height={bh} rx={1.5} style={{ fill: l.id === 'volumen' ? C.accent : '#D4D4D8' }} fillOpacity={0.8}><title>{fmtShort(date)}: {fmtNum(v, 0)} {l.id === 'volumen' ? 'kg Volumen' : 'kcal'}</title></rect>);
         }
       }
       if (l.id === 'befinden') {
         for (const c of d?.checkins ?? []) {
           if (c.date < from || c.date > to || c.mood == null) continue;
-          out.push(<circle key={c.id} cx={x(c.date) + px / 2} cy={top + h - 6 - ((c.mood - 1) / 4) * (h - 12)} r={3} fill="#A78BFA"><title>Stimmung {c.mood}</title></circle>);
+          out.push(<circle key={c.id} cx={x(c.date) + px / 2} cy={top + h - 6 - ((c.mood - 1) / 4) * (h - 12)} r={3} style={{ fill: C.accentAlt }}><title>Stimmung {c.mood}</title></circle>);
         }
       }
       y += h + 6;
@@ -150,7 +151,7 @@ export default function Timeline() {
   return (
     <Page title="Zeitachse" wide>
       <div className="stack loose">
-        <PageTitle sub="Alles auf einer Achse. Einen Tag antippen zeigt alles von diesem Tag.">Zeitachse</PageTitle>
+        <PageTitle sub="Einen Tag antippen zeigt alles von diesem Tag.">Zeitachse</PageTitle>
         <Chips label="Zeitraum" value={zoom} onChange={setZoom} options={[{ value: '4w', label: '4 Wochen' }, { value: '3m', label: '3 Monate' }, { value: '6m', label: '6 Monate' }, { value: '1y', label: '1 Jahr' }, { value: 'all', label: 'Alles' }]} />
         <div className="row top" style={{ gap: 8 }}>
           <div style={{ width: 86, flex: 'none', paddingTop: 22 }} aria-hidden="true">
@@ -160,8 +161,8 @@ export default function Timeline() {
             <svg width={W} height={totalH} role="img" aria-label={`Zeitachse vom ${fmtShort(from)} bis ${fmtShort(to)}`} onClick={onTap} style={{ display: 'block', cursor: 'pointer' }}>
               {monthTicks.map((dd) => <g key={dd}><line x1={x(dd)} x2={x(dd)} y1={14} y2={totalH} stroke="rgba(255,255,255,0.08)" /><text x={x(dd) + 3} y={12} style={{ fontSize: 10, fill: '#8E8E96' }}>{zoom === '4w' ? fmtShort(dd) : MONTHS[parseDate(dd).getMonth()]!.slice(0, 3)}</text></g>)}
               {content()}
-              <line x1={x(today) + px / 2} x2={x(today) + px / 2} y1={14} y2={totalH} stroke="#00E5FF" strokeOpacity={0.7} strokeDasharray="3 3" />
-              <text x={x(today) + px / 2 + 3} y={totalH - 4} style={{ fontSize: 10, fill: '#00E5FF' }}>heute</text>
+              <line x1={x(today) + px / 2} x2={x(today) + px / 2} y1={14} y2={totalH} style={{ stroke: C.accent }} strokeOpacity={0.7} strokeDasharray="3 3" />
+              <text x={x(today) + px / 2 + 3} y={totalH - 4} style={{ fontSize: 10, fill: C.accent }}>heute</text>
             </svg>
           </div>
         </div>

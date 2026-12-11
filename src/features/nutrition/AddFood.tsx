@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Sheet } from '../../ui/Sheet';
-import { Field, NumField, NumberInput, Segmented, TextField } from '../../ui/fields';
+import { Field, NumField, NumberInput, Segmented, TextField, SearchField } from '../../ui/fields';
 import { db } from '../../db/db';
 import type { Food, Meal, MealItem, Per100 } from '../../db/types';
 import { MEAL_LABEL } from '../../db/types';
 import { fmtNum, round } from '../../lib/num';
 import { Icon } from '../../ui/Icon';
+import { C } from '../../ui/tokens';
 import { useGuard } from '../../lib/hooks';
 import { useToast } from '../../ui/toast';
 import { uid } from '../../lib/id';
@@ -76,7 +77,7 @@ function OnlineSearch({ onPick }: { onPick: (p: OffProduct) => void }) {
   return (
     <div className="stack tight">
       <form className="row" onSubmit={(e) => { e.preventDefault(); void run(); }}>
-        <input className="input grow" placeholder="z. B. Skyr, Haferflocken" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Open Food Facts durchsuchen" enterKeyHint="search" />
+        <SearchField className="grow" placeholder="z. B. Skyr, Haferflocken" value={q} onChange={setQ} ariaLabel="Open Food Facts durchsuchen" />
         <button className="btn primary" disabled={busy || q.trim().length < 2} type="submit"><Icon name="search" size={18} /> Suchen</button>
       </form>
       <p className="xs muted">Suche über Open Food Facts. Es wird nur der Suchbegriff gesendet. Werte stammen aus einer offenen Datenbank – bitte vor dem Speichern prüfen.</p>
@@ -141,7 +142,7 @@ function BarcodeTab({ onPick, onManual }: { onPick: (p: OffProduct) => void; onM
       {scanning ? (
         <div className="camera" style={{ aspectRatio: '4 / 3' }}>
           <video ref={videoRef} playsInline muted />
-          <svg className="guides" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><rect x="60" y="110" width="280" height="80" rx="10" fill="none" stroke="#00E5FF" strokeWidth="2" /></svg>
+          <svg className="guides" viewBox="0 0 400 300" preserveAspectRatio="none" aria-hidden="true"><rect x="60" y="110" width="280" height="80" rx="10" fill="none" style={{ stroke: C.accent }} strokeWidth="2" /></svg>
         </div>
       ) : null}
       <button className="btn" onClick={() => { setErr(null); setScanning(!scanning); }}><Icon name="barcode" /> {scanning ? 'Scan beenden' : 'Kamera-Scan starten'}</button>

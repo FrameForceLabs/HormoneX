@@ -1,5 +1,5 @@
 /*
- * HormoneX Design-Tokens („Neon Noir“)
+ * HormoneX Design-Tokens („Noir“, seit v6 mit weißem Akzent „Graphit“)
  * Eine Quelle für Farbe, Schrift, Abstand, Radius, Tiefe und Bewegung.
  * Alle Textfarben erfüllen WCAG AA auf jeder Fläche (geprüft, siehe DESIGN.md).
  */
@@ -29,13 +29,18 @@
   --subtle: #8E8E96;        /* tertiär (AA ≥ 5,2:1) */
   --faint: #6B6B74;         /* nur Bedienelemente, nie Fließtext (3,5:1) */
 
-  /* ---------- Akzent: Electric Cyan + Logo-Blau ---------- */
-  --accent: #00E5FF;
-  --accent-2: #2B8CFF;      /* Blau aus dem Logo, für Verläufe */
-  --accent-deep: #00B8D4;
-  --accent-ink: #00161B;    /* Text auf Cyan (12:1) */
-  --accent-soft: rgba(0, 229, 255, 0.12);
-  --accent-line: rgba(0, 229, 255, 0.4);
+  /* ---------- Akzent: Graphit (Weiß mit Grau). Alle Akzentfarben der App kommen von hier. ---------- */
+  --accent: #EDEDF0;
+  --accent-rgb: 237 237 240; /* dieselbe Farbe als Kanäle, für Leuchten und Flächen mit Deckkraft */
+  --accent-hi: #FFFFFF;     /* helle Kante oben auf Knöpfen */
+  --accent-2: #8E8E96;      /* Grau für Verläufe */
+  --accent-2-rgb: 142 142 150;
+  --accent-alt: #A1A1AA;    /* Zweitfarbe für Überschriften in Karten (Training, Ernährung, Phase) und zweite Linie in Diagrammen */
+  --glow-low-rgb: 142 142 150; /* Lichtfleck unten im Hintergrund */
+  --accent-deep: #BDBDC4;
+  --accent-ink: #0B0B0D;    /* Text auf dem Akzent (16,8:1) */
+  --accent-soft: rgb(var(--accent-rgb) / 0.12);
+  --accent-line: rgb(var(--accent-rgb) / 0.4);
   --primary: var(--accent);
 
   /* ---------- Status (immer mit Symbol und Wort) ---------- */
@@ -76,10 +81,10 @@
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-2: 0 10px 30px -8px rgba(0, 0, 0, 0.7);
   --shadow-3: 0 24px 64px -12px rgba(0, 0, 0, 0.8);
-  --glow-sm: 0 0 12px rgba(0, 229, 255, 0.45);
-  --glow-md: 0 0 24px -4px rgba(0, 229, 255, 0.5);
-  --glow-lg: 0 0 48px -8px rgba(0, 229, 255, 0.45);
-  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent), 0 0 16px 2px rgba(0, 229, 255, 0.45);
+  --glow-sm: 0 0 12px rgb(var(--accent-rgb) / 0.45);
+  --glow-md: 0 0 24px -4px rgb(var(--accent-rgb) / 0.5);
+  --glow-lg: 0 0 48px -8px rgb(var(--accent-rgb) / 0.45);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent), 0 0 16px 2px rgb(var(--accent-rgb) / 0.45);
 
   /* ---------- Bewegung ---------- */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);

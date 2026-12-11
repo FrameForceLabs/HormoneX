@@ -49,9 +49,10 @@ export function LinkRow({ to, icon, title, sub, end }: { to: string; icon?: Icon
   );
 }
 
-export function PageTitle({ children, sub, action }: { children: ReactNode; sub?: ReactNode; action?: ReactNode }) {
+/** Seitentitel. „large“: großer Titel der Hauptseiten (wie auf „Heute“). */
+export function PageTitle({ children, sub, action, large }: { children: ReactNode; sub?: ReactNode; action?: ReactNode; large?: boolean }) {
   return (
-    <div className="row between top" style={{ marginBottom: 4 }}>
+    <div className={'row between' + (sub ? ' top' : '') + (large ? ' big-title' : '')} style={{ marginBottom: 4 }}>
       <div className="grow"><h1>{children}</h1>{sub ? <p className="muted small mt1">{sub}</p> : null}</div>
       {action}
     </div>

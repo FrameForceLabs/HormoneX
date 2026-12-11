@@ -8,7 +8,7 @@ import { useGuard, useSettings, useToday } from '../../lib/hooks';
 import { addDays, fmtLong, fmtShort } from '../../lib/date';
 import { fmtNum } from '../../lib/num';
 import { goalFor, itemMacros, sumMacros } from '../../lib/nutrition';
-import { Bar, LinkRow, SectionHead } from '../../ui/common';
+import { Bar, LinkRow, PageTitle, SectionHead } from '../../ui/common';
 import { Icon } from '../../ui/Icon';
 import { Segmented } from '../../ui/fields';
 import { AddFoodSheet } from './AddFood';
@@ -18,6 +18,7 @@ import { Confirm, Sheet } from '../../ui/Sheet';
 import { NumField } from '../../ui/fields';
 import { BarChart } from '../../ui/charts';
 import { HealthDayCard, useHealthWeek } from '../connect/HealthCards';
+import { useHSwipe } from '../../ui/gestures';
 
 function mealForNow(): Meal {
   const h = new Date().getHours();
@@ -73,21 +74,26 @@ export default function Nutrition() {
     toast.show(`+${ml} ml Wasser`, { undo: async () => { await db.water.delete(row.id); } });
   };
 
-  return (
-    <Page title="Ernährung">
-      <div className="stack loose">
-        <div className="row between">
-          <button className="icon-btn bordered" aria-label="Vorheriger Tag" onClick={() => setDate(addDays(date, -1))}><Icon name="chevL" /></button>
-          <button className="btn ghost" onClick={() => setDate(today)} aria-label="Zu heute springen">{date === today ? 'Heute' : fmtLong(date)}</button>
-          <button className="icon-btn bordered" aria-label="Nächster Tag" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}><Icon name="chevR" /></button>
-        </div>
-        <Segmented label="Tagesart" value={kind} onChange={(v) => void db.dayTypes.put({ date, type: v })} options={[{ value: 'training', label: 'Trainingstag' }, { value: 'ruhe', label: 'Ruhetag' }]} />
+  // seitlich wischen blättert durch die Tage (nicht über heute hinaus)
+  const daySwipe = useHSwipe<HTMLDivElement>((dir) => setDate(addDays(date, dir)), { canNext: date < today });
 
-        <div className="card stack">
-          <div className="row between" style={{ alignItems: 'baseline' }}>
-            <span className="big">{fmtNum(eaten.kcal, 0)}<span className="mid muted">{goal ? ` / ${fmtNum(goal.kcal, 0)}` : ''} kcal</span></span>
-            {goal ? <span className="small silver num">{goal.kcal - eaten.kcal >= 0 ? `noch ${fmtNum(goal.kcal - eaten.kcal, 0)}` : `${fmtNum(eaten.kcal - goal.kcal, 0)} über Ziel`}</span> : null}
+  return (
+    <Page title="Ernährung" caption={<button className="caption-btn" onClick={() => setDate(today)} aria-label="Zu heute springen">{date === today ? 'Heute' : fmtLong(date)}</button>}>
+      <div className="stack loose">
+        <PageTitle large action={
+          <span className="row title-nav">
+            <button className="icon-btn" aria-label="Vorheriger Tag" onClick={() => setDate(addDays(date, -1))}><Icon name="chevL" /></button>
+            <button className="icon-btn" aria-label="Nächster Tag" disabled={date >= today} onClick={() => setDate(addDays(date, 1))}><Icon name="chevR" /></button>
+          </span>}>Ernährung</PageTitle>
+
+        <div ref={daySwipe.ref} className="stack loose hswipe" {...daySwipe.swipe}>
+        {/* Hauptkarte wie auf „Heute“: Tagesart oben, Kalorien groß, Makros darunter */}
+        <article className="hero card side-hero food-hero" aria-label="Kalorien und Makros">
+          <div className="hero-top">
+            <span className="caps">{kind === 'training' ? 'Trainingstag' : 'Ruhetag'}</span>
+            {goal ? <span className="hero-time num">{goal.kcal - eaten.kcal >= 0 ? `noch ${fmtNum(goal.kcal - eaten.kcal, 0)}` : `${fmtNum(eaten.kcal - goal.kcal, 0)} über Ziel`}</span> : null}
           </div>
+          <div className="hero-dose num">{fmtNum(eaten.kcal, 0)}<span className="unit">{goal ? ` / ${fmtNum(goal.kcal, 0)}` : ''} kcal</span></div>
           {goal ? <Bar value={eaten.kcal} max={goal.kcal} label="Kalorien" /> : null}
           <div className="macro-grid">
             {([['Eiweiß', eaten.protein, goal?.protein], ['Kohlenhydr.', eaten.carbs, goal?.carbs], ['Fett', eaten.fat, goal?.fat]] as const).map(([l, v, g]) => (
@@ -99,44 +105,47 @@ export default function Nutrition() {
             ))}
           </div>
           {!goal ? <Link className="btn" to="/ernaehrung/ziele">Ziele festlegen</Link> : null}
+          <Segmented label="Tagesart" value={kind} onChange={(v) => void db.dayTypes.put({ date, type: v })} options={[{ value: 'training', label: 'Trainingstag' }, { value: 'ruhe', label: 'Ruhetag' }]} />
+        </article>
+
+        {/* Mahlzeiten in einer Karte, wie die Einnahmen auf „Heute“: Abschnitt in Großbuchstaben, Zeilen einzeilig */}
+        <div className="card pad0 meal-card">
+          {MEALS.map((m) => {
+            const its = items.filter((i) => i.meal === m).sort((a, b) => a.createdAt - b.createdAt);
+            const mm = sumMacros(its);
+            return (
+              <section key={m} aria-label={MEAL_LABEL[m]}>
+                <div className="caps meal-head">
+                  <span className="meal-name">{MEAL_LABEL[m]}{its.length ? <span className="num"> · {fmtNum(mm.kcal, 0)} kcal</span> : null}</span>
+                  <button className="icon-btn" onClick={() => setAdd(m)} aria-label={`Zu ${MEAL_LABEL[m]} hinzufügen`}><Icon name="plus" size={20} /></button>
+                </div>
+                {its.map((i) => { const x = itemMacros(i); return (
+                  <button key={i.id} className="li meal-item" onClick={() => setEdit(i)}><span className="li-main li-title">{i.name}</span><span className="li-end num">{fmtNum(x.kcal, 0)} kcal</span></button>
+                ); })}
+              </section>
+            );
+          })}
         </div>
 
-        <HealthDayCard date={date} goal={goal} />
+        {d?.yesterday ? <button className="card more-row" onClick={() => (items.length ? setCopy(true) : void doCopy())}><span>Gestern kopieren ({d.yesterday})</span><Icon name="copy" size={18} /></button> : null}
 
-        <div className="card row between">
+        <div className="card row between water-card">
           <div><div className="caps">Wasser</div><div className="mid num">{fmtNum(water / 1000, 2)} <span className="small muted">/ {fmtNum(s.waterGoalMl / 1000, 1)} l</span></div></div>
           <div className="row">
             <button className="btn sm" onClick={() => void addWater(250)}>+250</button>
             <button className="btn sm" onClick={() => void addWater(500)}>+500</button>
-            <button className="icon-btn bordered" aria-label="Wasser bearbeiten" onClick={() => setWaterSheet(true)}><Icon name="drop" size={20} /></button>
+            <button className="icon-btn" aria-label="Wasser bearbeiten" onClick={() => setWaterSheet(true)}><Icon name="drop" size={20} /></button>
           </div>
         </div>
 
-        {MEALS.map((m) => {
-          const its = items.filter((i) => i.meal === m).sort((a, b) => a.createdAt - b.createdAt);
-          const mm = sumMacros(its);
-          return (
-            <section key={m} className="section">
-              <SectionHead level={3} title={<>{MEAL_LABEL[m]} {its.length ? <span className="small muted num">· {fmtNum(mm.kcal, 0)} kcal</span> : null}</>} action={<button className="btn ghost sm" onClick={() => setAdd(m)} aria-label={`Zu ${MEAL_LABEL[m]} hinzufügen`}><Icon name="plus" size={18} /> Hinzufügen</button>} />
-              {its.length ? (
-                <ul className="list">
-                  {its.map((i) => { const x = itemMacros(i); return (
-                    <li key={i.id}><button className="li" onClick={() => setEdit(i)}><div className="li-main"><div className="li-title">{i.name}</div><div className="li-sub num">{fmtNum(i.grams, 0)} g · E {fmtNum(x.protein, 0)} · K {fmtNum(x.carbs, 0)} · F {fmtNum(x.fat, 0)}</div></div><div className="li-end num">{fmtNum(x.kcal, 0)} kcal</div></button></li>
-                  ); })}
-                </ul>
-              ) : null}
-            </section>
-          );
-        })}
-
-        {d?.yesterday ? <button className="btn" onClick={() => (items.length ? setCopy(true) : void doCopy())}><Icon name="copy" /> Gestern kopieren ({d.yesterday})</button> : null}
+        <HealthDayCard date={date} goal={goal} />
+        </div>
 
         <section className="section">
           <SectionHead title="Wochenmittel" />
           {week.avg ? (
             <div className="card stack tight">
-              <div className="silver num">{fmtNum(week.avg.kcal, 0)} kcal · E {fmtNum(week.avg.protein, 0)} g · K {fmtNum(week.avg.carbs, 0)} g · F {fmtNum(week.avg.fat, 0)} g</div>
-              <div className="xs muted">Mittel über {week.n} Tag{week.n === 1 ? '' : 'e'} mit Einträgen in den letzten 7 Tagen.</div>
+              <div className="row between"><span className="caps">Mittel aus {week.n} {week.n === 1 ? 'Tag' : 'Tagen'}</span><span className="num silver">Ø {fmtNum(week.avg.kcal, 0)} kcal</span></div>
               <BarChart ariaLabel="Kalorien der letzten 7 Tage" bars={week.bars} fmtY={(n) => fmtNum(n, 0)} fmtX={(x) => fmtShort(x).split(' ')[0]!} goal={goal?.kcal} />
             </div>
           ) : <p className="small muted">Noch keine Einträge in den letzten 7 Tagen.</p>}
@@ -144,10 +153,11 @@ export default function Nutrition() {
         </section>
 
         <ul className="list">
-          <li><LinkRow to="/ernaehrung/lebensmittel" icon="list" title="Lebensmittel und Rezepte" sub="Eigene Lebensmittel, Favoriten, Rezepte" /></li>
-          <li><LinkRow to="/ernaehrung/ziele" icon="settings" title="Ziele" sub="Kalorien und Makros für Trainings- und Ruhetage" /></li>
+          <li><LinkRow to="/ernaehrung/lebensmittel" icon="list" title="Lebensmittel und Rezepte" /></li>
+          <li><LinkRow to="/ernaehrung/ziele" icon="settings" title="Ziele" /></li>
         </ul>
       </div>
+
 
       {add ? <AddFoodSheet date={date} meal={add} onClose={() => setAdd(null)} /> : null}
       {edit ? <AddFoodSheet date={date} meal={edit.meal} existing={edit} onClose={() => setEdit(null)} /> : null}

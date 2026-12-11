@@ -6,7 +6,7 @@ import type { LabPanel, LabPlanItem, LabValue } from '../../db/types';
 import { Empty, SectionHead } from '../../ui/common';
 import { Icon } from '../../ui/Icon';
 import { Sheet } from '../../ui/Sheet';
-import { DateField, Field, NumberInput, Segmented, TextField, TimeField } from '../../ui/fields';
+import { DateField, Field, NumberInput, Segmented, TextField, TimeField, SearchField } from '../../ui/fields';
 import { useGuard, useSettings, useToday } from '../../lib/hooks';
 import { useToast } from '../../ui/toast';
 import { uid } from '../../lib/id';
@@ -63,7 +63,7 @@ export function LabTab() {
 
   const actions = (
     <div className="btn-row lab-actions">
-      <button className="btn primary" onClick={() => setSheet('new')}><Icon name="plus" /> Befund erfassen</button>
+      <button className="btn tinted" onClick={() => setSheet('new')}><Icon name="plus" size={20} /> Befund erfassen</button>
       <button className="btn" onClick={() => setSheet('plan')}><Icon name="flask" /> Bluttest planen</button>
     </div>
   );
@@ -259,7 +259,7 @@ export function LabPlanSheet({ panel, onClose }: { panel?: LabPanel; onClose: ()
           </div>
         ) : null}
         <Field label="Marker hinzufügen">
-          <input className="input" placeholder="Suchen …" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Marker suchen" />
+          <SearchField placeholder="Suchen …" value={q} onChange={setQ} ariaLabel="Marker suchen" />
         </Field>
         <div className="chips">
           {filtered.map((m) => (
