@@ -59,7 +59,7 @@ let state: State = {
   syncing: false,
   highlightId: null,
   loggedIn: true,
-  theme: typeof localStorage === 'undefined' ? 'dark' : readTheme(),
+  theme: readTheme(),
   selectedTxId: null,
   selectedPrefix: 'tx',
   sheet: null,
