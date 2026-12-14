@@ -1,0 +1,36 @@
+name: Kontofluss – Tests
+
+# Läuft nur, wenn sich etwas im Ordner kontofluss/ ändert.
+on:
+  push:
+    branches: ['**']
+    paths: ['kontofluss/**', '.github/workflows/kontofluss.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: kontofluss/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: kontofluss/frontend/package-lock.json
+      - run: npm ci
+      - name: Typprüfung und Unit-Tests
+        run: |
+          npm run typecheck
+          npm test
+      - name: Produktions-Build
+        run: npm run build
+      - name: Playwright-Browser installieren
+        run: npx playwright install --with-deps chromium
+      - name: End-to-End-Tests (390 × 844)
+        run: npm run e2e

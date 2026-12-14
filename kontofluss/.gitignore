@@ -1,0 +1,23 @@
+# Abhängigkeiten und Build-Ergebnisse
+node_modules/
+dist/
+dev-dist/
+*.tsbuildinfo
+test-results/
+playwright-report/
+
+# Geheimnisse: NIE in Git (ab Phase 2 wichtig)
+.env
+.env.*
+!.env.example
+
+# Datenbank und Backups (ab Phase 2)
+*.sqlite
+*.sqlite3
+*.db
+backups/
+
+# Python (ab Phase 2)
+__pycache__/
+*.pyc
+.venv/
